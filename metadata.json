@@ -1,0 +1,6 @@
+{
+  "name": "Warung Pojok - Sistem Informasi Toko Sembako",
+  "description": "Sistem Informasi Persediaan dan Penjualan Berbasis Web pada UMKM Toko Sembako Warung Pojok dengan Storefront & Admin Dashboard",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

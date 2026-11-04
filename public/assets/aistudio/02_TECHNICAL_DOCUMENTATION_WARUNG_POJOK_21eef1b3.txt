@@ -1,0 +1,963 @@
+# TECHNICAL DOCUMENTATION
+## Sistem Informasi Persediaan dan Penjualan Berbasis Web — Warung Pojok
+
+**Versi dokumen:** 1.0  
+**Status:** Baseline spesifikasi awal untuk implementasi  
+**Platform pengembangan:** Google AI Studio — Build Mode  
+**Target penggunaan:** Proyek PKL dan website showcase/demonstrasi  
+**Model transaksi:** Simulasi, tidak memproses pembayaran sungguhan
+
+---
+
+# 1. Ringkasan Proyek
+
+## 1.1 Identitas
+
+- Nama website: **Warung Pojok**.
+- Judul laporan PKL: **Perancangan dan Implementasi Sistem Informasi Persediaan dan Penjualan Berbasis Web pada UMKM Toko Sembako**.
+- Jenis sistem: website toko sembako dengan storefront pembeli dan panel administrasi.
+- Pengguna: pengunjung umum, pembeli, dan admin.
+- Referensi visual: empat gambar desain yang disertakan, yaitu halaman beranda, keranjang, kategori, dan detail produk. Gambar tersebut menggunakan identitas “Warung Mamah Anggi”; identitas itu hanya referensi visual, bukan identitas aplikasi.
+
+## 1.2 Latar belakang dan masalah yang ditangani
+
+Sistem dirancang untuk menggambarkan digitalisasi proses dasar toko sembako, khususnya pengelolaan persediaan dan penjualan. Fokusnya adalah membantu admin mencatat pergerakan barang, melihat stok, mengelola pesanan, mencatat pemasukan dan pengeluaran, serta menghasilkan laporan yang lebih terstruktur dibanding pencatatan yang tidak terpusat.
+
+Dari sisi pembeli, website menyediakan katalog digital, informasi harga, variasi satuan/paket, keranjang, checkout, dan pelacakan status pesanan. Website juga memperlihatkan bagaimana proses pembelian dapat terhubung dengan perubahan stok.
+
+## 1.3 Tujuan
+
+1. Menyediakan katalog toko sembako berbasis web.
+2. Menyediakan pengelolaan produk, kategori, harga, dan stok.
+3. Mencatat barang masuk, barang keluar, penyesuaian, dan stok yang ditahan oleh pesanan.
+4. Menyediakan alur penjualan dan checkout yang dapat didemonstrasikan.
+5. Menyediakan pembayaran simulasi tanpa pemrosesan uang sungguhan.
+6. Mencatat pemasukan dan pengeluaran serta menghitung estimasi laba berdasarkan data.
+7. Menyediakan laporan yang membantu admin memahami aktivitas toko.
+8. Menyajikan antarmuka responsif dengan light mode dan dark mode.
+9. Menghasilkan kode modular yang mudah dipelihara, dikembangkan, dan diuji.
+
+## 1.4 Batasan proyek
+
+- Website untuk showcase/PKL; bukan sistem produksi komersial.
+- Tidak ada payment gateway dan tidak ada pembayaran sungguhan.
+- Tidak ada rekening, QRIS asli, QR code pembayaran, kartu, PIN, password pembayaran, atau OTP.
+- Tidak ada integrasi kurir sungguhan pada baseline awal.
+- Harga pasar tidak diambil dari API eksternal; admin mengelola perubahan harga secara manual.
+- Peta hanya menampilkan lokasi setelah alamat/tautan Google Maps yang benar diberikan.
+- Nomor WhatsApp, alamat, jam operasional, area pengantaran, dan informasi toko lain tidak boleh dikarang. Gunakan konfigurasi atau placeholder.
+- Paket gratis memiliki kuota dan batasan. Ketersediaan hosting tanpa billing bergantung pada kelayakan akun dan kebijakan layanan saat deployment.
+- Fitur kedaluwarsa pesanan 15 menit pada paket tanpa scheduler hanya dapat diproses secara on-demand; tidak boleh diklaim sebagai background scheduler yang berjalan tepat waktu.
+
+# 2. Pengguna dan Hak Akses
+
+## 2.1 Pengunjung umum
+
+Dapat:
+- Membuka beranda tanpa login.
+- Melihat kategori, produk, promo, detail produk, informasi toko, dan kontak.
+- Melakukan pencarian dan menggunakan filter publik.
+- Menambahkan produk ke keranjang lokal.
+
+Tidak dapat:
+- Mengakses halaman admin.
+- Melihat data pribadi, pesanan, atau laporan internal.
+- Membuat atau mengubah data stok dan harga.
+
+## 2.2 Pembeli
+
+Dapat:
+- Registrasi dan login menggunakan email/password.
+- Mengelola data profil yang diizinkan.
+- Menambahkan dan mengubah isi keranjang.
+- Melakukan checkout setelah login (rekomendasi baseline agar order terkait dengan akun).
+- Memilih pengantaran atau ambil sendiri.
+- Melihat ringkasan dan status pesanan miliknya.
+- Menjalankan simulasi pembayaran.
+- Membatalkan pesanan sesuai status dan aturan.
+
+Tidak dapat:
+- Mengakses dashboard admin.
+- Mengubah harga, modal, stok, role, atau status pembayaran secara bebas.
+- Membaca pesanan pembeli lain.
+
+## 2.3 Admin
+
+Dapat:
+- Mengakses dashboard admin.
+- Mengelola produk, kategori, opsi jual, harga, dan promo.
+- Mengelola stok masuk, stok keluar, penyesuaian, dan riwayat stok.
+- Mengelola pesanan dan status operasional.
+- Mencatat pengeluaran.
+- Melihat pemasukan dan laporan.
+- Mengelola riwayat harga dan informasi publik toko.
+
+**Keputusan keamanan:** admin tidak boleh dipilih melalui formulir pendaftaran publik. Penetapan admin harus melalui prosedur tepercaya, misalnya custom claims/server-side allowlist atau konfigurasi UID admin secara manual. Pengguna tidak boleh dapat mengubah role dirinya sendiri melalui client.
+
+# 3. Prinsip Desain dan Design System
+
+## 3.1 Arah visual
+
+Ikuti empat gambar referensi sebagai acuan kuat. Karakter visualnya:
+
+- Modern, clean, ramah, hangat, profesional, dan dekat dengan kebutuhan belanja harian.
+- Layout rapi dengan ruang kosong yang cukup.
+- Komponen berbentuk kartu dengan radius moderat.
+- Border halus dan shadow lembut.
+- Warna utama hijau tua/emerald, pendukung hijau pastel/sage, latar cream/warm white, aksen promo orange lembut.
+- Tipografi sans-serif yang bersih dan mudah dibaca.
+- Kartu produk konsisten, foto produk proporsional, informasi harga jelas.
+- Hindari gradient berlebihan, glassmorphism yang tidak sesuai, animasi berat, dan desain dashboard generik.
+
+## 3.2 Token visual
+
+Warna berikut merupakan baseline awal; nilai final dapat dituning berdasarkan gambar referensi dan kontras aksesibilitas.
+
+| Token | Light mode | Dark mode | Penggunaan |
+|---|---|---|---|
+| `--color-primary` | Emerald tua | Emerald terang lembut | CTA, link utama, ikon penting |
+| `--color-primary-soft` | Hijau pastel | Hijau gelap desaturasi | Panel/label lembut |
+| `--color-background` | Warm white/cream | Hijau-charcoal sangat gelap | Latar halaman |
+| `--color-surface` | Putih hangat | Charcoal kehijauan | Kartu, modal, panel |
+| `--color-text` | Charcoal | Off-white | Teks utama |
+| `--color-text-muted` | Abu kehijauan | Abu kehijauan terang | Teks sekunder |
+| `--color-border` | Beige/abu tipis | Abu kehijauan gelap | Garis/border |
+| `--color-promo` | Orange lembut | Orange lembut yang kontras | Label promo/peringatan harga |
+| `--color-success` | Hijau | Hijau terang | Status sukses |
+| `--color-danger` | Merah lembut | Merah lembut terang | Error/batal |
+
+Gunakan CSS variables atau token setara. Jangan menyebarkan nilai warna literal ke semua komponen.
+
+## 3.3 Tipografi dan komponen
+
+- Font utama: Inter atau Plus Jakarta Sans dengan fallback sans-serif.
+- Hierarki: heading jelas, teks isi nyaman dibaca, metadata lebih kecil tetapi tetap terbaca.
+- Button memiliki state default, hover, focus, active, disabled, dan loading.
+- Form memiliki label, helper text bila perlu, validasi, dan pesan error.
+- Card memiliki padding dan gap konsisten.
+- Ikon menggunakan satu library yang konsisten.
+- Foto produk menggunakan aspect ratio konsisten, `object-fit: cover` jika sesuai.
+
+# 4. Struktur Halaman dan Navigasi
+
+## 4.1 Struktur route publik
+
+| Route | Halaman | Keterangan |
+|---|---|---|
+| `/` | Beranda | Landing langsung ke storefront |
+| `/produk` | Semua produk | Daftar, pencarian, filter, sort |
+| `/kategori/:slug` | Kategori | Produk dalam kategori tertentu |
+| `/produk/:slug` | Detail produk | Galeri, pilihan jual, stok, deskripsi |
+| `/promo` | Promo | Promo aktif |
+| `/keranjang` | Keranjang | Item, jumlah, subtotal, total |
+| `/checkout` | Checkout | Data pelanggan dan pemenuhan pesanan |
+| `/pembayaran/:orderId` | Pembayaran demo | Simulasi status pembayaran |
+| `/pesanan/:orderId` | Detail pesanan | Ringkasan/status pesanan |
+| `/akun/pesanan` | Riwayat pesanan | Daftar pesanan pembeli login |
+| `/tentang-kami` | Tentang Kami | Profil dan peta jika data tersedia |
+| `/kontak` | Kontak | Kontak dari pengaturan toko |
+| `/masuk` | Login | Email/password |
+| `/daftar` | Registrasi | Registrasi pembeli |
+
+## 4.2 Route admin
+
+| Route | Halaman |
+|---|---|
+| `/admin` | Dashboard |
+| `/admin/produk` | Produk |
+| `/admin/kategori` | Kategori |
+| `/admin/persediaan` | Ringkasan persediaan |
+| `/admin/stok/masuk` | Barang masuk |
+| `/admin/stok/keluar` | Barang keluar |
+| `/admin/stok/riwayat` | Riwayat pergerakan stok |
+| `/admin/pesanan` | Daftar pesanan |
+| `/admin/pesanan/:orderId` | Detail dan pengelolaan pesanan |
+| `/admin/pemasukan` | Pemasukan |
+| `/admin/pengeluaran` | Pengeluaran |
+| `/admin/laporan` | Laporan |
+| `/admin/riwayat-harga` | Riwayat harga |
+| `/admin/pengaturan` | Informasi toko dan pengaturan |
+
+Route admin harus diproteksi, bukan hanya disembunyikan dari navbar.
+
+# 5. Spesifikasi Tampilan per Halaman
+
+## 5.1 Beranda
+
+Urutan baseline:
+1. Announcement/top strip.
+2. Navbar dengan logo/nama Warung Pojok, pencarian, navigasi, keranjang, login, dan toggle tema.
+3. Hero dua kolom: headline/CTA dan kartu Info Harga Hari Ini.
+4. Kategori pilihan.
+5. Promo pilihan.
+6. Produk terlaris/rekomendasi.
+7. Kartu keunggulan layanan.
+8. Banner informasi/subscribe demo (tanpa pengiriman WhatsApp sungguhan).
+9. Footer toko.
+
+Info harga hari ini menampilkan sedikit produk dan perubahan harga dari `price_history`. Admin memasukkan perubahan harga. Setiap item harus memiliki tanggal/periode dan label naik/turun berdasarkan data.
+
+## 5.2 Daftar produk/kategori
+
+- Banner kategori dengan nama dan deskripsi.
+- Chips subkategori jika tersedia.
+- Sidebar filter pada desktop; drawer/modal pada mobile.
+- Filter merek, rentang harga, promo, dan ketersediaan jika data mendukung.
+- Sort: paling relevan/default, terlaris, harga rendah-tinggi, harga tinggi-rendah, terbaru.
+- Toggle grid/list opsional.
+- Pagination/load more harus terhubung ke data.
+
+## 5.3 Kartu produk
+
+Minimal memuat:
+- Foto produk.
+- Label promo/favorit/hemat bila valid.
+- Nama produk.
+- Satuan/kemasan.
+- Harga saat ini.
+- Harga sebelum diskon bila ada.
+- Tombol tambah/lihat detail.
+- Indikator stok habis atau stok terbatas jika relevan.
+
+## 5.4 Detail produk
+
+- Breadcrumb.
+- Galeri foto dan thumbnail.
+- Kategori, nama, rating hanya jika benar-benar ada data ulasan.
+- Harga.
+- Stok tersedia.
+- Pemilih opsi satuan/paket.
+- Kontrol jumlah.
+- Subtotal dinamis.
+- Tombol tambah ke keranjang dan beli langsung.
+- Deskripsi, komposisi/informasi, cara penyimpanan, atau tab lain hanya bila datanya disediakan.
+- Rekomendasi produk terkait.
+
+## 5.5 Keranjang
+
+- Checkbox pilih item/semua (opsional bila mendukung multi-item selection).
+- Foto, nama, opsi jual, harga, kuantitas, subtotal, catatan, hapus.
+- Rekomendasi tambahan.
+- Ringkasan belanja: subtotal barang, diskon, biaya antar bila berlaku, biaya lain bila memang dikonfigurasi, total tagihan.
+- Kode promo hanya dapat digunakan jika kode dan syaratnya valid.
+- Mobile: satu kolom dengan ringkasan dan CTA yang mudah dijangkau.
+
+## 5.6 Checkout
+
+- Nama pelanggan.
+- Email akun (dapat ditampilkan readonly jika dari profil).
+- Nomor WhatsApp.
+- Pilihan pemenuhan: diantar atau ambil sendiri.
+- Alamat pengantaran bila memilih diantar.
+- Catatan pesanan.
+- Ringkasan item dan total final.
+- Metode pembayaran demo.
+- Persetujuan bahwa pembayaran hanya simulasi.
+
+## 5.7 Pembayaran dan ringkasan
+
+Wajib menampilkan label: **SIMULASI — TIDAK ADA PEMBAYARAN SUNGGUHAN**.
+
+Tampilkan:
+- Nomor referensi unik.
+- Total tagihan.
+- Metode pembayaran simulasi.
+- Waktu kedaluwarsa/indikator 15 menit.
+- Status pesanan dan pembayaran.
+- Tombol “Simulasikan pembayaran berhasil”.
+- Tombol “Batalkan pesanan”.
+
+Dilarang menampilkan rekening asli, QR code yang dapat dipindai, kartu, PIN, password pembayaran, atau OTP.
+
+## 5.8 Login dan registrasi
+
+- Landing website bukan halaman login.
+- Login memiliki panel form di sisi kiri dan area visual/slide di kanan pada desktop.
+- Slide dapat berisi ilustrasi toko, produk, nilai layanan, atau slot model 3D Warung Pojok.
+- Model 3D hanya diaktifkan bila aset GLB/GLTF benar-benar tersedia. Jika belum tersedia, tampilkan fallback gambar/ilustrasi yang ringan.
+- Mobile: panel form dan visual disusun vertikal; form tetap prioritas.
+
+## 5.9 Tentang Kami dan kontak
+
+- Informasi profil toko.
+- Alamat yang dikonfigurasi admin.
+- Google Maps iframe/link hanya bila alamat atau URL benar sudah diberikan.
+- Jam operasional, nomor WhatsApp, dan area layanan dari pengaturan.
+- Jangan menampilkan alamat dummy sebagai data resmi.
+
+## 5.10 Dashboard admin
+
+- Sidebar desktop dan menu drawer mobile.
+- Ringkasan nilai penjualan, pesanan, stok menipis, pengeluaran, dan estimasi laba.
+- Grafik hanya berdasarkan data transaksi.
+- Widget aktivitas terbaru.
+- Peringatan stok rendah.
+- Empty state yang menjelaskan cara mulai mengisi data.
+
+# 6. Persyaratan Fungsional
+
+## 6.1 Katalog dan produk
+
+- Produk CRUD admin.
+- Kategori CRUD admin.
+- Pencarian berdasarkan nama/kategori/merek.
+- Filter dan sorting.
+- Status aktif/nonaktif.
+- Harga jual, harga modal, foto, deskripsi, kategori, dan satuan.
+- Promo dengan periode aktif jika diperlukan.
+
+## 6.2 Pilihan satuan dan paket harga
+
+Setiap produk memiliki satuan stok dasar (base unit) dan satu atau beberapa opsi penjualan.
+
+Contoh:
+- Kopi sachet: 1 sachet Rp2.000; paket 3 sachet Rp5.000; paket renceng 10 sachet dengan harga yang diatur admin.
+- Beras: opsi 250 gram, 500 gram, 1 kg, 5 kg; atau jumlah kustom sesuai kebijakan toko.
+- Telur: butir, 0,5 kg, atau 1 kg jika penjualan berbasis timbang tersedia.
+
+Setiap opsi jual memiliki:
+- `optionId`.
+- `label`.
+- `baseQty` (jumlah unit dasar yang dikonsumsi).
+- `price` (harga total untuk opsi tersebut).
+- `isActive`.
+- `sortOrder`.
+
+Jangan menghitung harga paket dari pembulatan harga satuan apabila admin menetapkan harga paket tersendiri.
+
+## 6.3 Keranjang
+
+- Tambah item dengan opsi jual yang dipilih.
+- Ubah jumlah opsi jual.
+- Hapus item.
+- Simpan cart untuk pembeli login; pengunjung dapat memakai local storage sebelum login.
+- Saat login, gabungkan cart lokal dan cart akun dengan validasi stok/harga.
+- Harga di keranjang dapat menjadi stale; checkout wajib menghitung ulang dari data terbaru.
+
+## 6.4 Pesanan dan pembayaran simulasi
+
+Status pembayaran:
+- `pending` — menunggu simulasi pembayaran.
+- `paid_simulated` — tombol simulasi berhasil telah digunakan.
+- `cancelled` — dibatalkan.
+- `expired` — melewati waktu kedaluwarsa dan diproses oleh pemeriksaan on-demand.
+
+Status operasional pesanan (dapat dikelola admin setelah pembayaran simulasi):
+- `awaiting_confirmation` — menunggu konfirmasi admin.
+- `processing` — diproses.
+- `ready_for_pickup` — siap diambil (untuk pickup).
+- `delivering` — sedang diantar (untuk delivery).
+- `completed` — selesai.
+- `cancelled` — dibatalkan.
+
+Pemisahan `paymentStatus` dan `orderStatus` disarankan agar status pembayaran tidak bercampur dengan proses pemenuhan pesanan. Setelah simulasi sukses, set `paymentStatus = paid_simulated` dan `orderStatus = awaiting_confirmation`.
+
+## 6.5 Penahanan stok 15 menit
+
+Simpan `createdAt` dan `expiresAt` berdasarkan waktu server.
+
+Model jumlah stok:
+- `onHandQtyBase`: stok fisik tercatat.
+- `reservedQtyBase`: stok yang ditahan oleh order pending.
+- `availableQtyBase = onHandQtyBase - reservedQtyBase`.
+
+Transisi:
+
+| Peristiwa | Perubahan jumlah |
+|---|---|
+| Barang masuk | `onHandQtyBase` bertambah |
+| Barang keluar manual | `onHandQtyBase` berkurang setelah validasi stok |
+| Checkout dibuat | `reservedQtyBase` bertambah |
+| Pembayaran simulasi sukses | `onHandQtyBase` berkurang dan `reservedQtyBase` berkurang dengan kuantitas yang sama |
+| Pembatalan | `reservedQtyBase` berkurang; stok tersedia kembali |
+| Kedaluwarsa | `reservedQtyBase` berkurang; stok tersedia kembali |
+
+Semua perubahan terkait satu pesanan harus dilakukan secara atomik dengan Firestore transaction. Buat stock movement untuk jejak audit.
+
+**Batasan paket gratis:** tanpa scheduler/background job, aplikasi tidak dapat menjamin pembatalan dan pengembalian stok berjalan tepat pada waktu kedaluwarsa ketika tidak ada request atau aktivitas. Implementasikan pemeriksaan kedaluwarsa on-demand pada saat order dibuka, checkout dimulai, atau operasi terkait dilakukan. Timer di browser hanya untuk tampilan. Jika diperlukan scheduler server-side sungguhan, evaluasi layanan tambahan dan biaya sebelum mengaktifkannya.
+
+## 6.6 Stok masuk/keluar
+
+Barang masuk:
+- Pilih produk dan opsi/satuan stok dasar.
+- Masukkan jumlah.
+- Catatan/sumber barang opsional.
+- Tanggal.
+- Admin yang melakukan.
+- Tambah `onHandQtyBase`.
+- Buat stock movement.
+
+Barang keluar manual:
+- Pilih produk.
+- Masukkan kuantitas dan alasan.
+- Validasi agar tidak mengurangi stok yang sedang di-reserve.
+- Kurangi `onHandQtyBase` hanya jika `onHandQtyBase - reservedQtyBase` mencukupi.
+- Buat stock movement.
+
+Penyesuaian:
+- Catat nilai sebelum/sesudah, alasan, admin, waktu.
+- Jangan menghapus riwayat lama.
+
+## 6.7 Pemasukan, pengeluaran, dan laporan
+
+Pemasukan:
+- Berasal dari pesanan yang `paymentStatus = paid_simulated`.
+- Jangan menghitung pesanan pending/cancelled/expired.
+
+Pengeluaran:
+- Kategori pengeluaran.
+- Deskripsi.
+- Nominal.
+- Tanggal.
+- Metode/catatan opsional.
+- Admin yang mencatat.
+
+Perhitungan:
+- Omzet/pendapatan penjualan = jumlah nilai penjualan yang sudah lunas simulasi.
+- HPP = total kuantitas dasar barang terjual × snapshot harga modal saat order dibuat.
+- Laba kotor = pendapatan penjualan − HPP.
+- Laba bersih estimasi = laba kotor − pengeluaran yang dihitung dalam periode.
+
+Dokumentasikan perlakuan diskon, ongkir, pembatalan, dan refund simulasi. Jangan menyebut omzet sebagai keuntungan.
+
+## 6.8 Riwayat harga
+
+- Admin dapat mencatat perubahan harga jual produk.
+- Simpan harga sebelum, harga sesudah, waktu berlaku, alasan/catatan, dan admin.
+- Beranda membaca sejumlah item dari riwayat harga terbaru.
+- Persentase/perubahan nominal dihitung dari data, bukan ditulis manual secara dekoratif.
+
+# 7. Arsitektur Aplikasi
+
+## 7.1 Stack baseline
+
+| Lapisan | Teknologi |
+|---|---|
+| AI-assisted development | Google AI Studio Build Mode |
+| Frontend | React + TypeScript |
+| Build tool | Sesuai template AI Studio; Vite bila tersedia |
+| Routing | React Router atau setara |
+| Backend runtime | Node.js full-stack runtime AI Studio |
+| Authentication | Firebase Authentication, Email/Password |
+| Database | Cloud Firestore |
+| Data validation | TypeScript schema validation di client dan server |
+| Hosting showcase | Google AI Studio Starter Tier → Cloud Run jika memenuhi syarat |
+| Versioning | Git/GitHub bila pengguna mengaktifkannya |
+
+Stack ini adalah target, bukan alasan untuk mengabaikan kemampuan aktual lingkungan. Jika Build Mode membuat struktur berbeda, pertahankan prinsip pemisahan modul dan dokumentasikan penyesuaian.
+
+## 7.2 Arsitektur logis
+
+- React menangani tampilan, navigasi, state, dan validasi awal.
+- Node.js backend menangani operasi sensitif seperti checkout, validasi harga/stok, status pembayaran simulasi, dan operasi admin.
+- Firebase Authentication mengidentifikasi pengguna.
+- Backend memverifikasi Firebase ID token untuk endpoint privat.
+- Firestore menyimpan data persisten.
+- Firestore transactions digunakan untuk perubahan stok/checkout yang harus atomik.
+- Security Rules menjadi lapisan perlindungan tambahan, bukan diganti oleh pemeriksaan UI.
+
+Operasi sensitif tidak boleh hanya mengandalkan state React. Jangan pernah mempercayai harga total, diskon, role, stok, atau status pembayaran yang dikirim browser tanpa validasi.
+
+## 7.3 Batasan biaya dan hosting
+
+Target:
+- Firebase Spark/no-cost plan untuk kebutuhan yang tersedia di paket tersebut.
+- Google AI Studio Google Cloud Starter Tier untuk publish jika akun memenuhi syarat.
+- Tidak mengaktifkan Standard Deployment atau billing tanpa persetujuan eksplisit.
+- Kuota dan batas produk dapat berubah; cek halaman resmi sebelum deployment.
+- Apabila akun tidak memenuhi syarat Starter Tier, jangan menjanjikan Cloud Run gratis. Berikan alternatif yang benar-benar no-cost sesuai arsitektur yang ada dan jelaskan batasannya.
+
+## 7.4 Struktur folder yang disarankan
+
+```text
+warung-pojok/
+  public/
+    images/
+    icons/
+  src/
+    app/
+    assets/
+    components/
+      common/
+      layout/
+      product/
+      cart/
+      admin/
+    pages/
+      Home/
+      Products/
+      ProductDetail/
+      Categories/
+      Promotions/
+      Cart/
+      Checkout/
+      Payment/
+      Orders/
+      About/
+      Auth/
+      Admin/
+    features/
+      authentication/
+      catalog/
+      inventory/
+      orders/
+      payments/
+      expenses/
+      reports/
+      settings/
+    contexts/
+    hooks/
+    services/
+      firebase/
+      api/
+    types/
+    utils/
+    styles/
+  server/
+    routes/
+    middleware/
+    services/
+    validators/
+    config/
+  docs/
+  README.md
+  PROJECT_CONTEXT.md
+  TECHNICAL_DOCUMENTATION.md
+  CHANGELOG.md
+  .env.example
+```
+
+## 7.5 Aturan modularitas
+
+- Satu komponen memiliki satu tanggung jawab utama.
+- Halaman mengorkestrasi komponen, bukan menampung semua logika domain.
+- Logic harga berada pada util/service domain tunggal.
+- Logic stok berada pada inventory service.
+- Logic order berada pada order service.
+- Logic auth/role berada pada auth service/middleware.
+- Query database dipisahkan dari UI.
+- Tipe data entitas berada di folder `types`.
+- Tidak menggunakan file besar yang menggabungkan seluruh aplikasi.
+- Reusable components tidak boleh bergantung pada route tertentu.
+- Hindari duplikasi perhitungan harga dan stok.
+
+# 8. Model Data Firestore
+
+Nama koleksi berikut adalah baseline dan boleh disesuaikan dengan kebutuhan implementasi, selama relasi dan aturan bisnis terdokumentasi.
+
+## 8.1 `users/{uid}`
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `uid` | string | Firebase Auth UID |
+| `name` | string | Nama pengguna |
+| `email` | string | Email akun |
+| `phone` | string? | Nomor WhatsApp |
+| `role` | string | `customer` atau `admin`; tidak boleh diubah sendiri oleh pengguna |
+| `createdAt` | timestamp | Waktu pembuatan |
+| `updatedAt` | timestamp | Waktu perubahan |
+
+Role admin harus ditetapkan melalui mekanisme tepercaya. Data role di profil bukan satu-satunya dasar otorisasi apabila pengguna dapat menulis profilnya.
+
+## 8.2 `categories/{categoryId}`
+
+- `name`, `slug`, `description`, `icon`, `imageUrl`, `isActive`, `sortOrder`, `createdAt`, `updatedAt`.
+
+## 8.3 `products/{productId}`
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `name` | string | Nama produk |
+| `slug` | string | URL slug |
+| `categoryId` | string | Referensi kategori |
+| `brand` | string? | Merek bila ada |
+| `shortDescription` | string? | Deskripsi ringkas |
+| `description` | string? | Deskripsi lengkap |
+| `imageUrls` | array<string> | Foto produk |
+| `baseUnit` | object | Satuan stok dasar, misalnya gram/sachet/pcs |
+| `onHandQtyBase` | number/integer | Stok fisik |
+| `reservedQtyBase` | number/integer | Stok ditahan |
+| `costPerBaseUnit` | number | Harga modal per satuan dasar |
+| `saleOptions` | array<object> | Opsi jual dan harga paket |
+| `isActive` | boolean | Status katalog |
+| `isFeatured` | boolean | Produk unggulan |
+| `createdAt` | timestamp | Dibuat |
+| `updatedAt` | timestamp | Diubah |
+
+`availableQtyBase` dapat dihitung sebagai `onHandQtyBase - reservedQtyBase`; jangan menyimpan nilai turunan yang dapat tidak sinkron kecuali ada alasan teknis dan mekanisme konsistensi.
+
+Struktur `baseUnit` contoh:
+
+```json
+{
+  "code": "sachet",
+  "label": "sachet",
+  "precision": 1
+}
+```
+
+Struktur `saleOptions` contoh:
+
+```json
+[
+  {
+    "id": "single",
+    "label": "1 Sachet",
+    "baseQty": 1,
+    "price": 2000,
+    "isActive": true
+  },
+  {
+    "id": "pack-3",
+    "label": "Paket 3 Sachet",
+    "baseQty": 3,
+    "price": 5000,
+    "isActive": true
+  }
+]
+```
+
+Contoh tersebut merupakan data ilustrasi aturan harga, bukan harga produk Warung Pojok yang telah ditetapkan.
+
+## 8.4 `orders/{orderId}`
+
+- `orderNumber` (unik dan mudah dibaca).
+- `customerUid`.
+- `customerSnapshot` (nama, email, phone).
+- `fulfillmentType` (`delivery` / `pickup`).
+- `deliveryAddress` bila delivery.
+- `customerNote`.
+- `items` array berisi `productId`, `productNameSnapshot`, `optionId`, `optionLabelSnapshot`, `baseQty`, `quantity`, `unitPriceSnapshot`, `costPerBaseUnitSnapshot`, `lineTotal`.
+- `subtotal`, `discountTotal`, `deliveryFee`, `grandTotal`.
+- `paymentMethod` (`bank_transfer_simulated` / `qris_simulated`).
+- `paymentStatus` (`pending`, `paid_simulated`, `cancelled`, `expired`).
+- `orderStatus` (`awaiting_confirmation`, `processing`, `ready_for_pickup`, `delivering`, `completed`, `cancelled`).
+- `createdAt`, `expiresAt`, `paidAt`, `cancelledAt`, `completedAt`.
+- `stockReservationState` untuk mencegah reserve/release ganda.
+
+## 8.5 `stock_movements/{movementId}`
+
+- `productId`.
+- `movementType` (`purchase_in`, `manual_out`, `adjustment`, `reserve`, `release`, `sale_commit`).
+- `quantityBase` (integer, kuantitas dalam satuan dasar).
+- `beforeOnHand`, `afterOnHand`, `beforeReserved`, `afterReserved`.
+- `referenceType` (`order`, `manual`, `adjustment`).
+- `referenceId`.
+- `reason`.
+- `actorUid`.
+- `createdAt`.
+
+## 8.6 `expenses/{expenseId}`
+
+- `category`, `description`, `amount`, `expenseDate`, `note`, `createdBy`, `createdAt`, `updatedAt`.
+
+## 8.7 `price_history/{historyId}`
+
+- `productId`, `productNameSnapshot`, `oldPrice`, `newPrice`, `changeAmount`, `changeDirection`, `effectiveAt`, `note`, `createdBy`, `createdAt`.
+
+## 8.8 `promotions/{promotionId}`
+
+- `code` (jika kode promo), `name`, `description`, `discountType`, `discountValue`, `minPurchase`, `maxDiscount`, `startAt`, `endAt`, `isActive`, `usageLimit` (opsional), `createdAt`, `updatedAt`.
+
+## 8.9 `settings/store`
+
+- `storeName`.
+- `tagline`.
+- `logoUrl`.
+- `address`.
+- `mapUrl` / `mapEmbedUrl`.
+- `whatsappNumber`.
+- `openingHours`.
+- `deliveryAreaDescription`.
+- `deliveryFeeRules`.
+- `freeDeliveryMinimum` bila digunakan.
+- `announcementText`.
+- `updatedAt`.
+
+Data settings harus dapat dibiarkan kosong sampai pengguna mengisi informasi sebenarnya.
+
+# 9. Aturan Bisnis dan Validasi
+
+1. Kuantitas pembelian harus valid dan sesuai opsi jual.
+2. Opsi jual nonaktif tidak dapat dipilih.
+3. Harga dihitung ulang dari database saat checkout.
+4. Promo harus dicek tanggal, status, dan syaratnya.
+5. `availableQtyBase` tidak boleh negatif.
+6. Stok yang sudah di-reserve tidak boleh dikeluarkan manual.
+7. Transisi order harus tervalidasi dan tidak boleh mundur sembarangan.
+8. Pembayaran simulasi yang berhasil hanya boleh diproses satu kali.
+9. Pesanan expired tidak boleh ditandai paid.
+10. Pembatalan/release stok harus idempotent (dipanggil berulang tidak menggandakan stok).
+11. Semua mutasi stok harus memiliki movement record.
+12. Data order menyimpan snapshot harga/modal agar laporan historis tidak berubah saat harga produk diperbarui.
+13. Total penjualan tidak memasukkan order yang belum paid simulated.
+14. Pengeluaran wajib memiliki nominal positif dan tanggal.
+15. Waktu sistem disimpan secara konsisten; tampilan menggunakan zona waktu Asia/Jakarta.
+
+# 10. Light Mode, Dark Mode, dan Responsive Design
+
+## 10.1 Tema
+
+- Toggle tersedia secara global, termasuk admin.
+- Preferensi disimpan di `localStorage`.
+- Jika belum ada pilihan, boleh mengikuti `prefers-color-scheme`.
+- Tema diterapkan melalui attribute/class pada root.
+- Gunakan semantic tokens; semua komponen harus ikut tema.
+- Pastikan card, table, modal, select, dropdown, toast, chart, header, footer, dan drawer diuji pada dua tema.
+
+## 10.2 Responsive behavior
+
+| Komponen | Desktop | Tablet | Mobile |
+|---|---|---|---|
+| Navbar | Horizontal penuh | Menu diringkas | Hamburger/drawer |
+| Hero | Dua kolom | Dua kolom/menyesuaikan | Vertikal |
+| Kategori | Baris/grid lebar | Grid | 2–3 kolom sesuai ruang |
+| Kartu produk | 3–4 kolom | 2–3 kolom | Umumnya 2 kolom |
+| Filter | Sidebar | Drawer | Drawer/bottom sheet |
+| Detail produk | Galeri + info | Dua area | Vertikal |
+| Keranjang | Daftar + summary | Dua area/menyesuaikan | Satu kolom |
+| Admin | Sidebar tetap | Sidebar ringkas | Drawer + tabel responsif |
+| Footer | Multi-kolom | Multi-kolom | Vertikal |
+
+Target pengujian minimal: 320 px, 375 px, 390 px, 768 px, 1024 px, dan 1440 px. Tidak boleh ada horizontal overflow pada ukuran yang ditargetkan.
+
+# 11. Struktur Kode dan Prinsip Pengembangan
+
+Gunakan arsitektur modular seperti berikut:
+
+```text
+src/
+  app/
+  assets/
+  components/
+    common/
+    layout/
+    product/
+    cart/
+    admin/
+  pages/
+    Home/
+    Products/
+    ProductDetail/
+    Categories/
+    Promotions/
+    Cart/
+    Checkout/
+    Payment/
+    Orders/
+    About/
+    Auth/
+    Admin/
+  features/
+    auth/
+    catalog/
+    inventory/
+    orders/
+    payments/
+    expenses/
+    reports/
+    settings/
+  contexts/
+  hooks/
+  services/
+    firebase/
+    api/
+  types/
+  utils/
+  styles/
+server/
+  routes/
+  middleware/
+  services/
+  validators/
+  config/
+```
+
+Prinsip:
+- UI dipisahkan dari data access dan business logic.
+- Service menjadi satu sumber aturan harga, stok, order, dan laporan.
+- Semua entitas memiliki TypeScript type/interface.
+- Form divalidasi di frontend dan backend.
+- Komponen reusable tidak mengakses route-specific data secara langsung.
+- Jangan menyimpan seluruh kode dalam satu file besar.
+- Gunakan naming convention yang konsisten.
+- Hindari duplikasi perhitungan.
+- Komentari hanya bagian yang membutuhkan penjelasan, bukan setiap baris.
+
+# 12. Keamanan dan Privasi
+
+- Firebase Auth Email/Password.
+- Firebase ID token diverifikasi oleh endpoint backend privat.
+- Data pembeli hanya dapat dibaca pemiliknya dan admin yang sah.
+- Role admin diberikan melalui jalur tepercaya.
+- Default Firestore Security Rules adalah deny, lalu buka akses yang benar-benar dibutuhkan.
+- Client tidak boleh menulis `role`, stok, harga modal, atau status pembayaran secara bebas.
+- Server menghitung ulang harga, diskon, ongkir, dan total.
+- Tidak boleh memasukkan service account JSON/private key ke frontend/repository.
+- Gunakan environment variables/secret management sesuai kemampuan deployment; `.env.example` hanya berisi nama variabel.
+- Data kontak pembeli hanya dikumpulkan untuk kebutuhan demo pesanan.
+- Tidak meminta data pembayaran sensitif.
+- Sediakan data demo yang tidak mengandung data pribadi sungguhan.
+
+# 13. Kebutuhan Non-Fungsional
+
+| Area | Kriteria |
+|---|---|
+| Kemudahan penggunaan | Navigasi jelas, label konsisten, alur checkout singkat |
+| Responsivitas | Tidak ada overflow; komponen menyesuaikan layar |
+| Aksesibilitas | Focus state, label form, kontras, semantic HTML |
+| Kinerja | Gambar dioptimalkan, tidak ada dependensi berat yang tidak perlu |
+| Keandalan | Loading/error/empty/success states tersedia |
+| Konsistensi | Design tokens dan komponen reusable |
+| Keamanan | Role dan data dibatasi di server/database rules |
+| Pemeliharaan | Kode modular, typed, terdokumentasi |
+| Biaya | No-cost/free tier menjadi prioritas; billing tidak boleh aktif tanpa persetujuan |
+| Keterujian | Service dan alur bisnis dapat diuji secara terpisah |
+
+# 14. Rencana Pengujian dan Acceptance Criteria
+
+## 14.1 Navigasi dan tampilan
+
+- [ ] Beranda muncul pertama kali tanpa login.
+- [ ] Semua link navbar/footer menuju route yang benar.
+- [ ] Semua halaman memiliki header/footer sesuai konteks.
+- [ ] Tampilan konsisten dengan empat screenshot referensi.
+- [ ] Light mode dan dark mode bekerja di seluruh halaman.
+- [ ] Tema bertahan setelah refresh.
+- [ ] Tidak ada horizontal overflow pada ukuran layar target.
+- [ ] Tidak ada teks, gambar, atau tombol yang bertumpuk/terpotong.
+
+## 14.2 Autentikasi dan hak akses
+
+- [ ] Registrasi membuat akun pembeli.
+- [ ] Login email/password bekerja.
+- [ ] Logout bekerja.
+- [ ] Registrasi publik tidak dapat memilih role admin.
+- [ ] Pembeli tidak dapat membuka route admin.
+- [ ] Pembeli tidak dapat membaca pesanan pembeli lain.
+- [ ] Admin dapat mengakses fungsi admin setelah diotorisasi.
+- [ ] Pengguna tidak dapat menaikkan role sendiri.
+
+## 14.3 Katalog dan harga
+
+- [ ] Kategori dan produk dibaca dari database.
+- [ ] Pencarian, filter, dan sorting benar-benar bekerja.
+- [ ] Detail produk menampilkan data yang sesuai.
+- [ ] Pilihan satuan/paket mengubah subtotal dengan benar.
+- [ ] Paket 3 sachet dapat memiliki harga total tersendiri.
+- [ ] Harga pada checkout dihitung ulang dari database.
+
+## 14.4 Keranjang dan checkout
+
+- [ ] Tambah, ubah jumlah, dan hapus produk bekerja.
+- [ ] Cart tidak mencampur opsi jual berbeda.
+- [ ] Checkout memvalidasi stok dan harga terbaru.
+- [ ] Order number unik terbentuk.
+- [ ] Data pelanggan dan metode pemenuhan tersimpan.
+- [ ] Label simulasi pembayaran terlihat jelas.
+- [ ] Tidak ada proses pembayaran sungguhan.
+
+## 14.5 Stok dan pembayaran
+
+- [ ] Checkout memesan stok secara atomik.
+- [ ] Stok tidak dapat menjadi negatif.
+- [ ] Dua checkout bersamaan tidak menghabiskan stok yang sama.
+- [ ] Pembayaran simulasi hanya dapat diproses sekali.
+- [ ] Pembayaran sukses mengubah payment status.
+- [ ] Pembatalan melepas stok satu kali.
+- [ ] Kedaluwarsa on-demand melepas stok satu kali.
+- [ ] Order expired tidak dapat dibayar.
+- [ ] Semua mutasi memiliki stock movement.
+
+## 14.6 Admin dan laporan
+
+- [ ] Admin dapat menambah/mengubah produk dan kategori.
+- [ ] Admin dapat mencatat stok masuk/keluar/penyesuaian.
+- [ ] Admin dapat mengubah status pesanan sesuai workflow.
+- [ ] Admin dapat mencatat pengeluaran.
+- [ ] Pemasukan hanya menghitung pesanan paid simulated.
+- [ ] HPP menggunakan snapshot harga modal.
+- [ ] Perhitungan laba tidak menyamakan omzet dengan laba.
+- [ ] Filter tanggal laporan bekerja.
+- [ ] Angka dashboard bersumber dari database.
+
+## 14.7 Kualitas teknis
+
+- [ ] Build berhasil.
+- [ ] Tidak ada error TypeScript yang belum dijelaskan.
+- [ ] Tidak ada error runtime pada alur utama.
+- [ ] Security Rules tidak menggunakan akses publik terbuka untuk seluruh koleksi.
+- [ ] Secret tidak terekspos di bundle frontend.
+- [ ] Dokumentasi setup, deployment, dan batasan tersedia.
+
+# 15. Milestone Implementasi
+
+| Milestone | Isi | Hasil yang harus dapat diperiksa |
+|---|---|---|
+| M0 | Review kebutuhan dan rencana | Plan, asumsi, risiko, struktur file |
+| M1 | Fondasi dan design system | Routing, layout, tokens, theme, responsive shell |
+| M2 | Storefront | Beranda, produk, kategori, detail, promo, cart |
+| M3 | Firebase/auth | Login, register, Firestore, rules, role |
+| M4 | Checkout dan inventory | Order, stock reservation, payment simulation |
+| M5 | Admin dan laporan | CRUD, stok, order management, expenses, reports |
+| M6 | QA dan publikasi | Test evidence, README, URL showcase bila eligible |
+
+Setiap milestone harus mencatat file yang diubah, pengujian yang dijalankan, bug yang diketahui, dan pekerjaan tersisa.
+
+# 16. Keputusan Awal, Asumsi, dan Hal yang Belum Diisi
+
+Bagian ini mencegah AI mengarang informasi yang belum ditetapkan.
+
+| Item | Status | Perlakuan |
+|---|---|---|
+| Nama toko | Diputuskan: Warung Pojok | Gunakan di seluruh aplikasi |
+| Judul laporan | Diputuskan | Gunakan sesuai bagian 1.1 |
+| Gaya desain | Diputuskan melalui 4 gambar | Ikuti referensi visual |
+| Pengguna | Diputuskan: admin dan pembeli | Tambahkan pengunjung publik sebagai mode browse |
+| Backend | Diputuskan: Firebase | Firestore + Firebase Auth |
+| Paket biaya | Target gratis | Jangan aktifkan billing tanpa persetujuan |
+| Framework | Target React + TypeScript | Sesuaikan template AI Studio bila perlu |
+| Pembayaran | Simulasi saja | Tidak ada transaksi asli |
+| Masa tahan stok | 15 menit | On-demand expiry untuk baseline no-cost |
+| Pengantaran/pickup | Keduanya | Tidak memakai integrasi kurir sungguhan |
+| Harga dan stok produk | Belum disediakan | Gunakan seed demo berlabel, dapat diubah admin |
+| Foto produk final | Belum disediakan | Gunakan placeholder yang wajar dan mudah diganti |
+| Alamat toko | Belum dikonfirmasi | Jangan mengarang; settings kosong |
+| WhatsApp toko | Belum dikonfirmasi | Jangan mengarang; settings kosong |
+| Jam operasional | Belum dikonfirmasi | Jangan mengarang; settings kosong |
+| Link Google Maps | Belum dikonfirmasi | Field konfigurasi kosong sampai ada URL valid |
+| Aset logo final | Belum dikonfirmasi | Buat slot logo/wordmark sederhana sementara |
+| Model 3D toko | Belum tersedia | Buat fallback ilustrasi/slot aset, jangan mengarang file 3D |
+| Domain kustom | Belum diputuskan | Gunakan URL hosting gratis yang tersedia |
+| Scheduler server-side | Tidak termasuk baseline gratis | Jelaskan keterbatasan on-demand expiry |
+
+# 17. Pengelolaan Dokumentasi dan Perubahan
+
+File dokumentasi proyek yang harus dipelihara:
+
+- `README.md`: setup lokal/AI Studio, konfigurasi, akun demo, cara menjalankan.
+- `PROJECT_CONTEXT.md`: ringkasan konteks dan aturan tetap.
+- `TECHNICAL_DOCUMENTATION.md`: spesifikasi dan keputusan implementasi aktual.
+- `CHANGELOG.md`: catatan perubahan tiap milestone.
+- `.env.example`: nama variabel tanpa secret.
+
+Setiap perubahan requirement harus:
+1. Menyebutkan masalah/tujuan perubahan.
+2. Mengidentifikasi modul dan halaman terdampak.
+3. Mempertahankan behavior yang sudah disetujui.
+4. Memperbarui dokumentasi dan test terkait.
+5. Melaporkan file yang diubah dan pemeriksaan yang dijalankan.
+
+# 18. Referensi Dokumentasi Resmi
+
+Dokumentasi eksternal berikut adalah referensi teknis; batas dan ketentuan layanan dapat berubah sehingga harus diperiksa kembali sebelum deployment.
+
+- Google AI Studio Build Mode: https://ai.google.dev/gemini-api/docs/aistudio-build-mode
+- Deploying from Google AI Studio: https://ai.google.dev/gemini-api/docs/aistudio-deploying
+- Firebase Pricing: https://firebase.google.com/pricing
+- Firestore Transactions: https://firebase.google.com/docs/firestore/manage-data/transactions
+- Firebase Authentication: https://firebase.google.com/docs/auth
+
+---
+
+**Status dokumen:** baseline spesifikasi. Setiap perubahan setelah implementasi harus dicatat di bagian changelog/keputusan agar dokumen ini tetap mencerminkan aplikasi sebenarnya.
