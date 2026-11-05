@@ -17,19 +17,20 @@ import {
   INITIAL_PRICE_HISTORIES, 
   INITIAL_EXPENSES, 
   INITIAL_PROMOTIONS, 
-  INITIAL_STORE_SETTINGS 
+  INITIAL_STORE_SETTINGS,
+  INITIAL_ORDERS
 } from '../data/seedData';
 import { generateOrderNumber } from '../utils';
 
 const STORAGE_KEYS = {
-  CATEGORIES: 'wp_categories_v1',
-  PRODUCTS: 'wp_products_v1',
-  ORDERS: 'wp_orders_v1',
-  STOCK_MOVEMENTS: 'wp_stock_movements_v1',
-  EXPENSES: 'wp_expenses_v1',
-  PRICE_HISTORIES: 'wp_price_histories_v1',
-  PROMOTIONS: 'wp_promotions_v1',
-  SETTINGS: 'wp_store_settings_v1',
+  CATEGORIES: 'wp_categories_v2',
+  PRODUCTS: 'wp_products_v2',
+  ORDERS: 'wp_orders_v2',
+  STOCK_MOVEMENTS: 'wp_stock_movements_v2',
+  EXPENSES: 'wp_expenses_v2',
+  PRICE_HISTORIES: 'wp_price_histories_v2',
+  PROMOTIONS: 'wp_promotions_v2',
+  SETTINGS: 'wp_store_settings_v2',
 };
 
 function loadFromStorage<T>(key: string, fallback: T): T {
@@ -54,7 +55,7 @@ function saveToStorage<T>(key: string, data: T): void {
 // Memory cache initialized with local storage
 let categories: Category[] = loadFromStorage(STORAGE_KEYS.CATEGORIES, INITIAL_CATEGORIES);
 let products: Product[] = loadFromStorage(STORAGE_KEYS.PRODUCTS, INITIAL_PRODUCTS);
-let orders: Order[] = loadFromStorage(STORAGE_KEYS.ORDERS, []);
+let orders: Order[] = loadFromStorage(STORAGE_KEYS.ORDERS, INITIAL_ORDERS);
 let stockMovements: StockMovement[] = loadFromStorage(STORAGE_KEYS.STOCK_MOVEMENTS, []);
 let expenses: Expense[] = loadFromStorage(STORAGE_KEYS.EXPENSES, INITIAL_EXPENSES);
 let priceHistories: PriceHistory[] = loadFromStorage(STORAGE_KEYS.PRICE_HISTORIES, INITIAL_PRICE_HISTORIES);

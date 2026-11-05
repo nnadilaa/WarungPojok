@@ -227,3 +227,21 @@ export interface StoreSettings {
   announcementText: string;
   updatedAt: string;
 }
+
+export interface SavedAddress {
+  id: string;
+  userId: string;
+  recipientName: string;
+  phone: string;
+  label: 'Rumah' | 'Kantor' | 'Lainnya' | string;
+  province: string;
+  city: string;
+  district: string; // Kecamatan
+  subdistrict: string; // Kelurahan
+  postalCode: string;
+  streetDetails: string; // Detail jalan, no rumah, RT/RW, patokan
+  isDefault: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+

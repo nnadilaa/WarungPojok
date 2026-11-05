@@ -19,8 +19,9 @@ import {
 import { useCart } from '../../contexts/CartContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { storeService } from '../../services/storeService';
+import { addressService } from '../../services/addressService';
 import { formatRupiah } from '../../utils';
-import { FulfillmentType, PaymentMethod, OrderItem } from '../../types';
+import { FulfillmentType, PaymentMethod, OrderItem, SavedAddress } from '../../types';
 
 export const CheckoutPage: React.FC = () => {
   const navigate = useNavigate();
@@ -28,16 +29,22 @@ export const CheckoutPage: React.FC = () => {
   const { currentUser, isAuthenticated } = useAuth();
   const settings = storeService.getSettings();
 
+  const userId = currentUser?.uid || 'usr-customer-nadila';
+  const savedAddresses = addressService.getAddresses(userId);
+  const defaultAddr = addressService.getDefaultAddress(userId);
+
+  const initialAddress = defaultAddr
+    ? `${defaultAddr.streetDetails}, Kel. ${defaultAddr.subdistrict}, Kec. ${defaultAddr.district}, ${defaultAddr.city} ${defaultAddr.postalCode}`
+    : 'Jl. Kemuning Raya No. 14, RT 03/RW 05, Tebet Barat, Jakarta Selatan 12810';
+
   // Form State
-  const [name, setName] = useState(currentUser?.name || '');
-  const [email, setEmail] = useState(currentUser?.email || '');
-  const [phone, setPhone] = useState(currentUser?.phone || '');
+  const [name, setName] = useState(defaultAddr?.recipientName || currentUser?.name || 'Nadila Safitri');
+  const [email, setEmail] = useState(currentUser?.email || 'nadila.safitri@gmail.com');
+  const [phone, setPhone] = useState(defaultAddr?.phone || currentUser?.phone || '0812-3456-7890');
   const [fulfillmentType, setFulfillmentType] = useState<FulfillmentType>('delivery');
-  const [deliveryAddress, setDeliveryAddress] = useState(
-    'Jl. Melati Raya No. 4, RT 02/RW 04, Kelurahan Cibubur (Dekat Masjid Al-Huda)'
-  );
+  const [selectedAddressId, setSelectedAddressId] = useState<string>(defaultAddr ? defaultAddr.id : 'custom');
+  const [deliveryAddress, setDeliveryAddress] = useState(initialAddress);
   const [customerNote, setCustomerNote] = useState('Mohon diantar sebelum jam makan siang.');
-  const [selectedMethodId, setSelectedMethodId] = useState<string>('qris');
   const [agreedDemo, setAgreedDemo] = useState(true);
   const [errorMessage, setErrorMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -69,51 +76,17 @@ export const CheckoutPage: React.FC = () => {
   const effectiveDeliveryFee = fulfillmentType === 'pickup' ? 0 : deliveryFee;
   const finalGrandTotal = Math.max(0, subtotal - (discountTotal || 0) + effectiveDeliveryFee + packagingFee);
 
-  const paymentOptions: { id: string; method: PaymentMethod; name: string; desc: string; icon: any; badge?: string }[] = [
-    {
-      id: 'qris',
-      method: 'qris_simulated',
-      name: 'QRIS (Simulasi Instan)',
-      desc: 'Scan kode QRIS melalui GoPay, OVO, Dana, BCA Mobile, atau semua m-banking.',
-      icon: QrCode,
-      badge: 'Paling Praktis',
-    },
-    {
-      id: 'cod',
-      method: 'cod_simulated',
-      name: 'Bayar di Tempat (COD)',
-      desc: 'Bayar tunai pas ke kurir warung saat pesanan mendarat di teras rumah.',
-      icon: Banknote,
-      badge: 'Bisa Tunai',
-    },
-    {
-      id: 'bank_bca',
-      method: 'bank_transfer_simulated',
-      name: 'Transfer BCA (Simulasi)',
-      desc: 'Virtual account BCA demo otomatis terverifikasi sistem.',
-      icon: CreditCard,
-    },
-    {
-      id: 'bank_mandiri',
-      method: 'bank_transfer_simulated',
-      name: 'Transfer Mandiri (Simulasi)',
-      desc: 'Virtual account Livin by Mandiri demo tanpa potongan admin.',
-      icon: CreditCard,
-    },
-    {
-      id: 'bank_bri',
-      method: 'bank_transfer_simulated',
-      name: 'Transfer BRI / BRIVA (Simulasi)',
-      desc: 'Virtual account BRImo demo terhubung otomatis.',
-      icon: CreditCard,
-    },
-    {
-      id: 'bank_bni',
-      method: 'bank_transfer_simulated',
-      name: 'Transfer BNI (Simulasi)',
-      desc: 'Virtual account BNI Mobile Banking simulasi.',
-      icon: CreditCard,
-    },
+  // 3 Streamlined Payment Categories
+  const [paymentCategory, setPaymentCategory] = useState<'qris' | 'cod' | 'bank_transfer'>('qris');
+  const [selectedBank, setSelectedBank] = useState<string>('bca');
+
+  const BANK_LIST = [
+    { id: 'bca', name: 'BCA (Bank Central Asia)', prefix: '88090' },
+    { id: 'mandiri', name: 'Mandiri (Livin by Mandiri)', prefix: '89012' },
+    { id: 'bri', name: 'BRI (BRIVA / BRImo)', prefix: '88201' },
+    { id: 'bni', name: 'BNI (Bank Negara Indonesia)', prefix: '88102' },
+    { id: 'btn', name: 'BTN (Bank Tabungan Negara)', prefix: '88501' },
+    { id: 'bsi', name: 'BSI (Bank Syariah Indonesia)', prefix: '88701' },
   ];
 
   const handleCheckoutSubmit = (e: React.FormEvent) => {
@@ -142,7 +115,12 @@ export const CheckoutPage: React.FC = () => {
 
     setIsSubmitting(true);
 
-    const chosenOption = paymentOptions.find((p) => p.id === selectedMethodId) || paymentOptions[0];
+    const paymentMethod: PaymentMethod = 
+      paymentCategory === 'qris' 
+        ? 'qris_simulated' 
+        : paymentCategory === 'cod' 
+        ? 'cod_simulated' 
+        : 'bank_transfer_simulated';
 
     // Build order items snapshots
     const orderItems: OrderItem[] = items.map((item: any) => {
@@ -180,7 +158,7 @@ export const CheckoutPage: React.FC = () => {
       deliveryFee: effectiveDeliveryFee,
       packagingFee,
       grandTotal: finalGrandTotal,
-      paymentMethod: chosenOption.method,
+      paymentMethod,
     });
 
     setIsSubmitting(false);
@@ -357,14 +335,99 @@ export const CheckoutPage: React.FC = () => {
             {/* Address Field if Delivery */}
             {fulfillmentType === 'delivery' ? (
               <div className="space-y-4 pt-1 text-xs">
+                
+                {/* Saved Addresses Selector */}
+                {savedAddresses.length > 0 && (
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <label className="block font-bold text-stone-700 dark:text-stone-300">
+                        Pilih Alamat Pengantaran:
+                      </label>
+                      <Link
+                        to="/akun/alamat"
+                        className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 hover:underline flex items-center gap-1"
+                      >
+                        <MapPin className="w-3 h-3" />
+                        <span>Kelola Alamat ({savedAddresses.length})</span>
+                      </Link>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      {savedAddresses.map((addr) => {
+                        const isChosen = selectedAddressId === addr.id;
+                        return (
+                          <div
+                            key={addr.id}
+                            onClick={() => {
+                              setSelectedAddressId(addr.id);
+                              setName(addr.recipientName);
+                              setPhone(addr.phone);
+                              setDeliveryAddress(
+                                `${addr.streetDetails}, Kel. ${addr.subdistrict}, Kec. ${addr.district}, ${addr.city} ${addr.postalCode}`
+                              );
+                            }}
+                            className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer relative ${
+                              isChosen
+                                ? 'border-emerald-700 bg-emerald-50/70 dark:bg-emerald-950/40 shadow-2xs ring-1 ring-emerald-700'
+                                : 'border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800/60 hover:border-emerald-300'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between mb-1">
+                              <span className="font-extrabold text-stone-900 dark:text-stone-100 flex items-center gap-1.5">
+                                <span className="px-2 py-0.5 rounded-md bg-stone-200 dark:bg-stone-700 text-[10px] font-bold">
+                                  {addr.label}
+                                </span>
+                                <span className="truncate">{addr.recipientName}</span>
+                              </span>
+                              {addr.isDefault && (
+                                <span className="text-[9px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-100 dark:bg-emerald-950 px-1.5 py-0.2 rounded">
+                                  Utama
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-[11px] text-stone-600 dark:text-stone-300 line-clamp-2 leading-relaxed">
+                              {addr.streetDetails}
+                            </p>
+                            <p className="text-[10px] text-stone-400 mt-1">
+                              {addr.subdistrict}, {addr.city}
+                            </p>
+                          </div>
+                        );
+                      })}
+
+                      {/* Option for custom address */}
+                      <div
+                        onClick={() => setSelectedAddressId('custom')}
+                        className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-center ${
+                          selectedAddressId === 'custom'
+                            ? 'border-emerald-700 bg-emerald-50/70 dark:bg-emerald-950/40 shadow-2xs ring-1 ring-emerald-700'
+                            : 'border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800/60 hover:border-emerald-300'
+                        }`}
+                      >
+                        <span className="font-bold text-stone-900 dark:text-stone-100 mb-0.5">
+                          ✍️ Tulis Alamat Lain
+                        </span>
+                        <p className="text-[10px] text-stone-500">
+                          Ketik alamat baru atau titip antar ke tetangga/saudara
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
                 <div>
                   <label className="block font-semibold text-stone-700 dark:text-stone-300 mb-1">
-                    Alamat Pengantaran Lengkap *
+                    Detail Alamat Pengantaran Terpilih *
                   </label>
                   <textarea
                     rows={3}
                     value={deliveryAddress}
-                    onChange={(e) => setDeliveryAddress(e.target.value)}
+                    onChange={(e) => {
+                      setDeliveryAddress(e.target.value);
+                      if (selectedAddressId !== 'custom') {
+                        setSelectedAddressId('custom');
+                      }
+                    }}
                     placeholder="Nama jalan, nomor rumah, RT/RW, kelurahan, dan patokan (cth: pagar hitam depan pos ronda)..."
                     required
                     className="w-full px-3.5 py-2.5 rounded-xl bg-stone-50 dark:bg-stone-800/80 border border-stone-200 dark:border-stone-700 text-stone-900 dark:text-stone-100 focus:outline-none focus:border-emerald-600 transition-colors"
@@ -421,59 +484,205 @@ export const CheckoutPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Payment Options Grid */}
-            <div className="space-y-2.5">
-              {paymentOptions.map((opt) => {
-                const Icon = opt.icon;
-                const isSelected = selectedMethodId === opt.id;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => setSelectedMethodId(opt.id)}
-                    className={`w-full p-4 rounded-2xl border text-left transition-all flex items-start justify-between gap-3 ${
-                      isSelected
-                        ? 'border-emerald-700 bg-emerald-50/70 dark:bg-emerald-950/40 shadow-xs'
-                        : 'border-stone-200 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800/60'
-                    }`}
-                  >
-                    <div className="flex items-start gap-3">
-                      <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                        isSelected 
-                          ? 'bg-emerald-700 text-white' 
-                          : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400'
-                      }`}>
-                        <Icon className="w-5 h-5" />
+            {/* 3 Streamlined Payment Categories */}
+            <div className="space-y-3">
+              
+              {/* Category 1: QRIS */}
+              <div
+                onClick={() => setPaymentCategory('qris')}
+                className={`p-4 rounded-2xl border text-left transition-all cursor-pointer ${
+                  paymentCategory === 'qris'
+                    ? 'border-emerald-700 bg-emerald-50/70 dark:bg-emerald-950/40 shadow-xs ring-1 ring-emerald-700/50'
+                    : 'border-stone-200 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800/60'
+                }`}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-start gap-3">
+                    <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                      paymentCategory === 'qris'
+                        ? 'bg-emerald-700 text-white'
+                        : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400'
+                    }`}>
+                      <QrCode className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-xs sm:text-sm text-stone-900 dark:text-stone-100">
+                          1. QRIS (Simulasi Instan)
+                        </span>
+                        <span className="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900 text-emerald-800 dark:text-emerald-200 text-[10px] font-bold">
+                          Paling Praktis
+                        </span>
                       </div>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="font-bold text-xs sm:text-sm text-stone-900 dark:text-stone-100">
-                            {opt.name}
-                          </span>
-                          {opt.badge && (
-                            <span className="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900 text-emerald-800 dark:text-emerald-200 text-[10px] font-bold">
-                              {opt.badge}
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
-                          {opt.desc}
-                        </p>
+                      <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
+                        Scan kode QR melalui GoPay, OVO, Dana, ShopeePay, BCA Mobile, atau semua m-Banking.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 mt-1 ${
+                    paymentCategory === 'qris'
+                      ? 'border-emerald-700 bg-emerald-700 text-white'
+                      : 'border-stone-300 dark:border-stone-600'
+                  }`}>
+                    {paymentCategory === 'qris' && <Check className="w-3 h-3" />}
+                  </div>
+                </div>
+
+                {/* QRIS Instructions & Mock Graphic */}
+                {paymentCategory === 'qris' && (
+                  <div className="mt-3 pt-3 border-t border-emerald-200/80 dark:border-emerald-900/60 flex items-center gap-4 text-xs">
+                    <div className="w-16 h-16 bg-white p-1 rounded-xl border border-stone-200 dark:border-stone-700 flex items-center justify-center shrink-0 shadow-xs">
+                      <QrCode className="w-12 h-12 text-stone-800" />
+                    </div>
+                    <div className="text-[11px] text-stone-600 dark:text-stone-300 space-y-0.5">
+                      <p className="font-semibold text-emerald-900 dark:text-emerald-300">
+                        ✓ QR Code simulasi akan otomatis muncul setelah checkout dibuat.
+                      </p>
+                      <p className="text-stone-400">
+                        Verifikasi otomatis dalam hitungan detik tanpa biaya admin.
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Category 2: COD (Cash on Delivery) */}
+              <div
+                onClick={() => setPaymentCategory('cod')}
+                className={`p-4 rounded-2xl border text-left transition-all cursor-pointer ${
+                  paymentCategory === 'cod'
+                    ? 'border-emerald-700 bg-emerald-50/70 dark:bg-emerald-950/40 shadow-xs ring-1 ring-emerald-700/50'
+                    : 'border-stone-200 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800/60'
+                }`}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-start gap-3">
+                    <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                      paymentCategory === 'cod'
+                        ? 'bg-emerald-700 text-white'
+                        : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400'
+                    }`}>
+                      <Banknote className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-xs sm:text-sm text-stone-900 dark:text-stone-100">
+                          2. Bayar di Tempat (COD)
+                        </span>
+                        <span className="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900 text-amber-800 dark:text-amber-200 text-[10px] font-bold">
+                          Bisa Tunai
+                        </span>
                       </div>
+                      <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
+                        Bayar tunai pas ke kurir warung saat paket sembako sampai di teras rumah Anda.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 mt-1 ${
+                    paymentCategory === 'cod'
+                      ? 'border-emerald-700 bg-emerald-700 text-white'
+                      : 'border-stone-300 dark:border-stone-600'
+                  }`}>
+                    {paymentCategory === 'cod' && <Check className="w-3 h-3" />}
+                  </div>
+                </div>
+
+                {paymentCategory === 'cod' && (
+                  <div className="mt-3 pt-3 border-t border-emerald-200/80 dark:border-emerald-900/60 text-[11px] text-stone-600 dark:text-stone-300">
+                    <p className="font-medium text-emerald-900 dark:text-emerald-300">
+                      💡 Mohon siapkan uang pas sebesar <strong>{formatRupiah(finalGrandTotal)}</strong> saat kurir mengantarkan sembako.
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              {/* Category 3: Transfer Bank (Virtual Account) */}
+              <div
+                onClick={() => setPaymentCategory('bank_transfer')}
+                className={`p-4 rounded-2xl border text-left transition-all cursor-pointer ${
+                  paymentCategory === 'bank_transfer'
+                    ? 'border-emerald-700 bg-emerald-50/70 dark:bg-emerald-950/40 shadow-xs ring-1 ring-emerald-700/50'
+                    : 'border-stone-200 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800/60'
+                }`}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-start gap-3">
+                    <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                      paymentCategory === 'bank_transfer'
+                        ? 'bg-emerald-700 text-white'
+                        : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400'
+                    }`}>
+                      <CreditCard className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-xs sm:text-sm text-stone-900 dark:text-stone-100">
+                          3. Transfer Bank (Virtual Account)
+                        </span>
+                        <span className="px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 text-[10px] font-bold">
+                          6 Bank Pilihan
+                        </span>
+                      </div>
+                      <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
+                        Pilih bank tujuan untuk mendapatkan nomor Virtual Account demo.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 mt-1 ${
+                    paymentCategory === 'bank_transfer'
+                      ? 'border-emerald-700 bg-emerald-700 text-white'
+                      : 'border-stone-300 dark:border-stone-600'
+                  }`}>
+                    {paymentCategory === 'bank_transfer' && <Check className="w-3 h-3" />}
+                  </div>
+                </div>
+
+                {/* Bank Dropdown Selector & VA Demo Details */}
+                {paymentCategory === 'bank_transfer' && (
+                  <div className="mt-3 pt-3 border-t border-emerald-200/80 dark:border-emerald-900/60 space-y-3" onClick={(e) => e.stopPropagation()}>
+                    <div className="text-xs">
+                      <label className="block font-semibold text-stone-700 dark:text-stone-300 mb-1">
+                        Pilih Bank Tujuan:
+                      </label>
+                      <select
+                        value={selectedBank}
+                        onChange={(e) => setSelectedBank(e.target.value)}
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-600 text-stone-900 dark:text-stone-100 text-xs font-semibold focus:outline-none focus:border-emerald-600 cursor-pointer"
+                      >
+                        {BANK_LIST.map((b) => (
+                          <option key={b.id} value={b.id}>
+                            {b.name}
+                          </option>
+                        ))}
+                      </select>
                     </div>
 
-                    <div className="shrink-0 mt-1">
-                      <div className={`w-5 h-5 rounded-full border flex items-center justify-center ${
-                        isSelected 
-                          ? 'border-emerald-700 bg-emerald-700 text-white' 
-                          : 'border-stone-300 dark:border-stone-600'
-                      }`}>
-                        {isSelected && <Check className="w-3 h-3" />}
-                      </div>
-                    </div>
-                  </button>
-                );
-              })}
+                    {/* Dynamic Demo Virtual Account Preview */}
+                    {(() => {
+                      const curBank = BANK_LIST.find((b) => b.id === selectedBank) || BANK_LIST[0];
+                      const demoVa = `${curBank.prefix}${phone.replace(/[^0-9]/g, '').slice(-7) || '1234567'}`;
+                      return (
+                        <div className="p-3 rounded-xl bg-stone-100/90 dark:bg-stone-800/80 border border-stone-200 dark:border-stone-700 text-xs space-y-1">
+                          <div className="flex justify-between items-center text-[11px] text-stone-500">
+                            <span>Nomor Virtual Account Demo:</span>
+                            <span className="font-bold text-emerald-700 dark:text-emerald-400">Verifikasi Otomatis</span>
+                          </div>
+                          <p className="font-mono font-black text-sm text-stone-900 dark:text-stone-100 tracking-wider">
+                            {demoVa}
+                          </p>
+                          <p className="text-[10px] text-stone-400">
+                            Atas Nama: <strong>WarungPojok Sembako / {name || 'Pelanggan'}</strong>
+                          </p>
+                        </div>
+                      );
+                    })()}
+                  </div>
+                )}
+              </div>
+
             </div>
 
             {/* Checkbox agreement */}

@@ -25,6 +25,7 @@ export const CartPage: React.FC = () => {
   const navigate = useNavigate();
   const { 
     items, 
+    addToCart,
     updateQuantity, 
     updateNote, 
     removeItem, 
@@ -43,6 +44,7 @@ export const CartPage: React.FC = () => {
     grandTotal 
   } = useCart();
 
+  const [addedCrossSellId, setAddedCrossSellId] = useState<string | null>(null);
   const [inputCoupon, setInputCoupon] = useState('');
   const [couponError, setCouponError] = useState('');
   const [couponSuccess, setCouponSuccess] = useState('');
@@ -398,12 +400,28 @@ export const CartPage: React.FC = () => {
                     onClick={() => {
                       const opt = prod.saleOptions[0];
                       if (opt) {
-                        useCart().addToCart(prod, opt, 1);
+                        addToCart(prod, opt, 1);
+                        setAddedCrossSellId(prod.id);
+                        setTimeout(() => setAddedCrossSellId(null), 1200);
                       }
                     }}
-                    className="w-full py-1.5 rounded-xl bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-xs font-semibold hover:bg-emerald-50 dark:hover:bg-emerald-950 text-emerald-800 dark:text-emerald-300 transition-colors"
+                    className={`w-full py-1.5 rounded-xl text-xs font-semibold transition-colors flex items-center justify-center gap-1 ${
+                      addedCrossSellId === prod.id
+                        ? 'bg-emerald-700 text-white'
+                        : 'bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 hover:bg-emerald-50 dark:hover:bg-emerald-950 text-emerald-800 dark:text-emerald-300'
+                    }`}
                   >
-                    + Tambah
+                    {addedCrossSellId === prod.id ? (
+                      <>
+                        <Check className="w-3.5 h-3.5" />
+                        <span>Ditambahkan!</span>
+                      </>
+                    ) : (
+                      <>
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>Tambah</span>
+                      </>
+                    )}
                   </button>
                 </div>
               ))}

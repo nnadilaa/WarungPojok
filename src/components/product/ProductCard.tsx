@@ -103,7 +103,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
             {defaultOption?.label}
           </p>
 
-          {/* Package savings callout pill (as in reference category page) */}
+          {/* Package savings callout pill */}
           {hasPackageSavings && defaultOption && (
             <div className="mt-2 text-[10px] font-medium text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800/80 px-2 py-0.5 rounded-md truncate">
               Tersedia paket hemat & grosir
@@ -113,7 +113,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
         </div>
       </div>
 
-      {/* Price & Action Button */}
+      {/* Price & Action Button (Single Clean Plus Action) */}
       <div className="p-3.5 sm:p-4 pt-0">
         <div className="flex items-end justify-between gap-2 mb-3">
           <div>
@@ -151,7 +151,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
           ) : (
             <>
               <Plus className="w-3.5 h-3.5" />
-              <span>+ Keranjang</span>
+              <span>Keranjang</span>
             </>
           )}
         </button>

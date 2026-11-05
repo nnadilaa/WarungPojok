@@ -10,6 +10,7 @@ interface AuthContextType {
   register: (name: string, email: string, phone: string, password?: string) => Promise<{ success: boolean; message: string }>;
   logout: () => void;
   quickSwitchUser: (role: UserRole) => void;
+  updateUserProfile: (data: Partial<Pick<User, 'name' | 'phone'>>) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -35,8 +36,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } catch {
       // ignore
     }
-    // Default to the customer user for convenient demo browsing
-    return INITIAL_USERS[1]; // Budi Santoso (Customer)
+    // Default to customer user Nadila Safitri for showcase
+    return INITIAL_USERS[0];
   });
 
   useEffect(() => {
@@ -91,6 +92,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const logout = () => {
     setCurrentUser(null);
+    try {
+      localStorage.removeItem(AUTH_STORAGE_KEY);
+    } catch {
+      // ignore
+    }
   };
 
   const quickSwitchUser = (role: UserRole) => {
@@ -98,6 +104,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (target) {
       setCurrentUser(target);
     }
+  };
+
+  const updateUserProfile = (data: Partial<Pick<User, 'name' | 'phone'>>) => {
+    if (!currentUser) return;
+    const updatedUser = { ...currentUser, ...data };
+    setCurrentUser(updatedUser);
+    setAllUsers((prev) => prev.map((u) => (u.uid === updatedUser.uid ? updatedUser : u)));
   };
 
   const isAuthenticated = !!currentUser;
@@ -113,6 +126,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         register,
         logout,
         quickSwitchUser,
+        updateUserProfile,
       }}
     >
       {children}
