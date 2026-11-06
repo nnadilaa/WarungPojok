@@ -198,11 +198,11 @@ export const AdminDashboard: React.FC = () => {
       {/* QUICK ACTIONS SECTION (3 Columns on Desktop, 2 on Tablet, 1 on Mobile) */}
       <QuickActions />
 
-      {/* CHARTS SECTION (2-Column Grid on Desktop, Stacked on Mobile/Tablet) */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">
+      {/* CHARTS SECTION (Generous 2-Column Grid on 2XL Screens, Cleanly Stacked on Laptop 100% Zoom) */}
+      <div className="grid grid-cols-1 2xl:grid-cols-12 gap-6 items-stretch">
         
-        {/* Sales & Revenue Chart (7 Columns on XL) */}
-        <div className="xl:col-span-7 min-w-0">
+        {/* Sales & Revenue Chart (7 Columns on 2XL) */}
+        <div className="2xl:col-span-7 min-w-0">
           <SalesRevenueChart
             data={analytics.chartData}
             period={period}
@@ -212,8 +212,8 @@ export const AdminDashboard: React.FC = () => {
           />
         </div>
 
-        {/* Sales by Category Donut Chart (5 Columns on XL) */}
-        <div className="xl:col-span-5 min-w-0">
+        {/* Sales by Category Donut Chart (5 Columns on 2XL) */}
+        <div className="2xl:col-span-5 min-w-0">
           <CategoryDonutChart
             data={analytics.categorySales}
             totalSales={analytics.totalCategorySales}
@@ -223,15 +223,15 @@ export const AdminDashboard: React.FC = () => {
       </div>
 
       {/* LOWER DASHBOARD SECTIONS: Top Products & Recent Orders */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+      <div className="grid grid-cols-1 2xl:grid-cols-12 gap-6 items-start">
         
-        {/* Top Products (5 Columns on XL) */}
-        <div className="xl:col-span-5 min-w-0">
+        {/* Top Products (5 Columns on 2XL) */}
+        <div className="2xl:col-span-5 min-w-0">
           <TopProductsTable products={analytics.topProducts} />
         </div>
 
-        {/* Recent Orders Table (7 Columns on XL) */}
-        <div className="xl:col-span-7 min-w-0">
+        {/* Recent Orders Table (7 Columns on 2XL) */}
+        <div className="2xl:col-span-7 min-w-0">
           <RecentOrdersTable orders={analytics.recentOrders} />
         </div>
 

@@ -86,7 +86,7 @@ export const CategoryDonutChart: React.FC<CategoryDonutChartProps> = ({
       </div>
 
       {/* Donut graphic & responsive 2-column grid layout */}
-      <div className="grid grid-cols-1 md:grid-cols-[minmax(150px,180px)_minmax(0,1fr)] items-center gap-4 pt-1">
+      <div className="grid grid-cols-1 sm:grid-cols-[170px_1fr] items-center gap-5 pt-1">
         {/* SVG Donut Circle */}
         <div className="relative w-36 h-36 sm:w-40 sm:h-40 mx-auto shrink-0">
           <svg viewBox={`0 0 ${size} ${size}`} className="w-full h-full -rotate-90 select-none">
@@ -150,8 +150,8 @@ export const CategoryDonutChart: React.FC<CategoryDonutChartProps> = ({
           </div>
         </div>
 
-        {/* Legend List: Fully Readable, Wraps Gracefully, Never Truncated */}
-        <div className="w-full space-y-1 text-xs min-w-0">
+        {/* Legend List: Dedicated 4-column grid (Dot, Category Name, Amount, Percentage) prevents any collision */}
+        <div className="w-full space-y-1.5 text-xs min-w-0">
           {activeSlices.map((item, idx) => {
             const isHovered = hoveredIndex === idx;
             return (
@@ -159,28 +159,33 @@ export const CategoryDonutChart: React.FC<CategoryDonutChartProps> = ({
                 key={item.id}
                 onMouseEnter={() => setHoveredIndex(idx)}
                 onMouseLeave={() => setHoveredIndex(null)}
-                className={`flex items-start justify-between gap-2 p-1.5 rounded-xl transition-colors cursor-pointer ${
+                className={`grid grid-cols-[auto_1fr_auto_auto] items-center gap-2.5 px-2.5 py-1.5 rounded-xl transition-colors cursor-pointer ${
                   isHovered ? 'bg-stone-100 dark:bg-stone-800/80 font-bold' : 'hover:bg-stone-50 dark:hover:bg-stone-800/40'
                 }`}
               >
-                <div className="flex items-start gap-1.5 min-w-0 pr-1">
-                  <span
-                    className="w-2.5 h-2.5 rounded-full shrink-0 mt-0.5"
-                    style={{ backgroundColor: item.color }}
-                  />
-                  {/* Category name: allowed to wrap gracefully */}
-                  <span className="text-stone-700 dark:text-stone-300 font-medium leading-tight text-[11px] sm:text-xs">
-                    {item.name}
-                  </span>
-                </div>
-                <div className="flex items-center gap-1.5 shrink-0 text-right">
-                  <span className="font-extrabold text-stone-900 dark:text-stone-100 num-tabular text-[10px] sm:text-[11px]">
-                    {formatRupiah(item.sales)}
-                  </span>
-                  <span className="text-[10px] text-stone-400 font-semibold w-8 text-right num-tabular">
-                    {item.percentage}%
-                  </span>
-                </div>
+                {/* 1. Color Dot */}
+                <span
+                  className="w-2.5 h-2.5 rounded-full shrink-0"
+                  style={{ backgroundColor: item.color }}
+                />
+
+                {/* 2. Category Name: truncate with tooltip */}
+                <span 
+                  className="text-stone-700 dark:text-stone-300 font-medium text-xs truncate min-w-0" 
+                  title={item.name}
+                >
+                  {item.name}
+                </span>
+
+                {/* 3. Sales Amount: whitespace-nowrap, never clipped */}
+                <span className="font-extrabold text-stone-900 dark:text-stone-100 num-tabular text-xs whitespace-nowrap pl-1">
+                  {formatRupiah(item.sales)}
+                </span>
+
+                {/* 4. Percentage: fixed clean right-aligned column */}
+                <span className="text-xs text-stone-400 font-semibold w-10 text-right num-tabular whitespace-nowrap">
+                  {item.percentage}%
+                </span>
               </div>
             );
           })}

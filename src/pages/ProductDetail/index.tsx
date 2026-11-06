@@ -12,7 +12,8 @@ import {
   ShoppingBag, 
   Zap, 
   Check, 
-  AlertCircle 
+  AlertCircle,
+  Heart
 } from 'lucide-react';
 import { storeService } from '../../services/storeService';
 import { formatRupiah } from '../../utils';
@@ -20,6 +21,8 @@ import { SaleOption } from '../../types';
 import { SaleOptionSelector } from '../../components/product/SaleOptionSelector';
 import { ProductCard } from '../../components/product/ProductCard';
 import { useCart } from '../../contexts/CartContext';
+import { useAuth } from '../../contexts/AuthContext';
+import { favoriteService } from '../../services/favoriteService';
 
 export const ProductDetailPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -54,6 +57,37 @@ export const ProductDetailPage: React.FC = () => {
   const [selectedOption, setSelectedOption] = useState<SaleOption>(() => {
     return product.saleOptions.find((opt) => opt.isActive) || product.saleOptions[0];
   });
+  const { currentUser, isAuthenticated } = useAuth();
+  const [isFav, setIsFav] = useState(false);
+
+  // Sync favorite state
+  React.useEffect(() => {
+    if (isAuthenticated && currentUser && product) {
+      setIsFav(favoriteService.isFavorite(currentUser.uid, product.id));
+    } else {
+      setIsFav(false);
+    }
+
+    const unsubscribe = favoriteService.subscribe(() => {
+      if (isAuthenticated && currentUser && product) {
+        setIsFav(favoriteService.isFavorite(currentUser.uid, product.id));
+      }
+    });
+
+    return unsubscribe;
+  }, [currentUser, isAuthenticated, product]);
+
+  const handleToggleFavorite = () => {
+    if (!isAuthenticated || !currentUser) {
+      navigate('/masuk');
+      return;
+    }
+    if (product) {
+      const next = favoriteService.toggleFavorite(currentUser.uid, product.id);
+      setIsFav(next);
+    }
+  };
+
   const [quantity, setQuantity] = useState<number>(1);
   const [activeTab, setActiveTab] = useState<'desc' | 'info' | 'reviews' | 'storage'>('desc');
   const [activeImageIndex, setActiveImageIndex] = useState<number>(0);
@@ -126,6 +160,22 @@ export const ProductDetailPage: React.FC = () => {
                   </span>
                 )}
               </div>
+
+              {/* Heart Favorite Button */}
+              <button
+                type="button"
+                onClick={handleToggleFavorite}
+                title={isFav ? 'Hapus dari Favorit' : 'Simpan ke Favorit'}
+                className="absolute top-3 right-3 z-10 w-9 h-9 rounded-full bg-white/90 dark:bg-stone-900/90 backdrop-blur-xs flex items-center justify-center shadow-xs transition-transform hover:scale-110 active:scale-95"
+              >
+                <Heart
+                  className={`w-5 h-5 transition-colors ${
+                    isFav 
+                      ? 'fill-red-500 text-red-500' 
+                      : 'text-stone-400 dark:text-stone-300 hover:text-red-500'
+                  }`}
+                />
+              </button>
             </div>
 
             {/* Thumbnail Carousel */}

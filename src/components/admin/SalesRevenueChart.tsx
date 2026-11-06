@@ -92,15 +92,15 @@ export const SalesRevenueChart: React.FC<SalesRevenueChartProps> = ({
 
   return (
     <div className="bg-white dark:bg-[#15201d] rounded-3xl p-5 sm:p-6 border border-stone-200/90 dark:border-stone-800 shadow-xs space-y-4">
-      {/* Chart Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-stone-100 dark:border-stone-800/80">
-        <div>
-          <div className="flex items-center gap-2">
+      {/* Chart Header with Non-overlapping Responsive Layout */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-3 border-b border-stone-100 dark:border-stone-800/80">
+        <div className="min-w-0">
+          <div className="flex items-center flex-wrap gap-2">
             <h3 className="font-extrabold text-base text-stone-900 dark:text-stone-100">
               Grafik Pendapatan & Penjualan
             </h3>
             {growth !== undefined && growth !== 0 && (
-              <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full inline-flex items-center gap-1 ${
+              <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full inline-flex items-center gap-1 shrink-0 ${
                 growth > 0
                   ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
                   : 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
@@ -110,23 +110,23 @@ export const SalesRevenueChart: React.FC<SalesRevenueChartProps> = ({
               </span>
             )}
           </div>
-          <div className="text-xl sm:text-2xl font-black text-emerald-800 dark:text-emerald-400 mt-1 num-tabular">
-            {formatRupiah(totalRevenue)}
-            <span className="text-xs font-semibold text-stone-400 ml-2">
+          <div className="text-xl sm:text-2xl font-black text-emerald-800 dark:text-emerald-400 mt-1 num-tabular flex items-baseline flex-wrap gap-x-2">
+            <span>{formatRupiah(totalRevenue)}</span>
+            <span className="text-xs font-semibold text-stone-400 whitespace-nowrap">
               (Total periode terpilih)
             </span>
           </div>
         </div>
 
-        {/* Period Selector Tabs */}
+        {/* Period Selector Tabs: Explicitly shrink-0 and whitespace-nowrap to avoid squishing */}
         {onPeriodChange && (
-          <div className="flex items-center flex-wrap gap-1 bg-stone-100 dark:bg-stone-800/70 p-1 rounded-2xl text-xs font-bold text-stone-600 dark:text-stone-300 self-start sm:self-auto max-w-full">
+          <div className="flex items-center flex-wrap gap-1 bg-stone-100 dark:bg-stone-800/70 p-1 rounded-2xl text-xs font-bold text-stone-600 dark:text-stone-300 shrink-0 self-start lg:self-auto max-w-full">
             <button
               type="button"
               onClick={() => onPeriodChange('today')}
-              className={`px-3 py-1.5 rounded-xl transition-all ${
+              className={`px-3 py-1.5 rounded-xl transition-all whitespace-nowrap ${
                 period === 'today'
-                  ? 'bg-white dark:bg-[#15201d] text-emerald-700 dark:text-emerald-400 shadow-xs'
+                  ? 'bg-white dark:bg-[#15201d] text-emerald-700 dark:text-emerald-400 shadow-xs font-extrabold'
                   : 'hover:text-stone-900 dark:hover:text-white'
               }`}
             >
@@ -135,9 +135,9 @@ export const SalesRevenueChart: React.FC<SalesRevenueChartProps> = ({
             <button
               type="button"
               onClick={() => onPeriodChange('7d')}
-              className={`px-3 py-1.5 rounded-xl transition-all ${
+              className={`px-3 py-1.5 rounded-xl transition-all whitespace-nowrap ${
                 period === '7d'
-                  ? 'bg-white dark:bg-[#15201d] text-emerald-700 dark:text-emerald-400 shadow-xs'
+                  ? 'bg-white dark:bg-[#15201d] text-emerald-700 dark:text-emerald-400 shadow-xs font-extrabold'
                   : 'hover:text-stone-900 dark:hover:text-white'
               }`}
             >
@@ -146,9 +146,9 @@ export const SalesRevenueChart: React.FC<SalesRevenueChartProps> = ({
             <button
               type="button"
               onClick={() => onPeriodChange('30d')}
-              className={`px-3 py-1.5 rounded-xl transition-all ${
+              className={`px-3 py-1.5 rounded-xl transition-all whitespace-nowrap ${
                 period === '30d'
-                  ? 'bg-white dark:bg-[#15201d] text-emerald-700 dark:text-emerald-400 shadow-xs'
+                  ? 'bg-white dark:bg-[#15201d] text-emerald-700 dark:text-emerald-400 shadow-xs font-extrabold'
                   : 'hover:text-stone-900 dark:hover:text-white'
               }`}
             >
@@ -157,9 +157,9 @@ export const SalesRevenueChart: React.FC<SalesRevenueChartProps> = ({
             <button
               type="button"
               onClick={() => onPeriodChange('month')}
-              className={`px-3 py-1.5 rounded-xl transition-all ${
+              className={`px-3 py-1.5 rounded-xl transition-all whitespace-nowrap ${
                 period === 'month'
-                  ? 'bg-white dark:bg-[#15201d] text-emerald-700 dark:text-emerald-400 shadow-xs'
+                  ? 'bg-white dark:bg-[#15201d] text-emerald-700 dark:text-emerald-400 shadow-xs font-extrabold'
                   : 'hover:text-stone-900 dark:hover:text-white'
               }`}
             >

@@ -117,7 +117,7 @@ export const RecentOrdersTable: React.FC<RecentOrdersTableProps> = ({ orders }) 
         <>
           {/* Desktop Table View */}
           <div className="hidden md:block overflow-x-auto">
-            <table className="w-full text-left text-xs">
+            <table className="w-full min-w-[640px] text-left text-xs">
               <thead>
                 <tr className="border-b border-stone-100 dark:border-stone-800/80 text-[11px] font-bold text-stone-400 uppercase tracking-wider">
                   <th className="pb-3 font-bold">No. Pesanan</th>

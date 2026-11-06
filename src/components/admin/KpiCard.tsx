@@ -104,11 +104,14 @@ export const KpiCard: React.FC<KpiCardProps> = ({
     <div 
       className={`relative rounded-3xl p-5 sm:p-5.5 border ${style.cardBorder} ${
         style.accentBg || 'bg-white dark:bg-[#15201d]'
-      } shadow-xs hover:shadow-md transition-all duration-200 flex flex-col justify-between min-h-[148px] group`}
+      } shadow-xs hover:shadow-md transition-all duration-200 flex flex-col justify-between min-h-[148px] min-w-0 w-full group`}
     >
       {/* Top Header: Title and Accent Icon */}
-      <div className="flex items-start justify-between gap-3 mb-2">
-        <h4 className="text-xs font-bold text-stone-600 dark:text-stone-300 leading-tight">
+      <div className="flex items-start justify-between gap-2.5 mb-2 min-w-0">
+        <h4 
+          className="text-xs font-bold text-stone-600 dark:text-stone-300 leading-tight min-w-0 truncate" 
+          title={title}
+        >
           {title}
         </h4>
         <div className={`w-9 h-9 rounded-2xl ${style.iconBg} ${style.iconColor} flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105 transition-transform`}>
@@ -116,39 +119,42 @@ export const KpiCard: React.FC<KpiCardProps> = ({
         </div>
       </div>
 
-      {/* Main Metric Value: Responsive, never clipped, never wrapped mid-currency */}
-      <div className="my-1">
-        <div className="text-xl sm:text-2xl xl:text-[26px] font-black text-stone-900 dark:text-stone-100 tracking-tight num-tabular leading-tight">
+      {/* Main Metric Value: Fluid responsive sizing, never clipped, never causes layout overflow */}
+      <div className="my-1 min-w-0">
+        <div 
+          className="text-lg sm:text-xl lg:text-2xl 2xl:text-[26px] font-black text-stone-900 dark:text-stone-100 tracking-tight num-tabular leading-tight truncate"
+          title={value}
+        >
           {value}
         </div>
       </div>
 
       {/* Footer info: Growth percentage + sparkline */}
-      <div className="flex items-center justify-between gap-2 pt-2 border-t border-stone-100/80 dark:border-stone-800/60 mt-1">
+      <div className="flex items-center justify-between gap-2 pt-2 border-t border-stone-100/80 dark:border-stone-800/60 mt-1 min-w-0">
         {growth !== undefined ? (
-          <div className="flex items-center gap-1.5 text-xs font-bold shrink-0">
+          <div className="flex items-center gap-1.5 text-xs font-bold shrink-0 min-w-0">
             {growth > 0 ? (
               <span className="inline-flex items-center gap-0.5 text-emerald-600 dark:text-emerald-400">
-                <TrendingUp className="w-3.5 h-3.5" />
+                <TrendingUp className="w-3.5 h-3.5 shrink-0" />
                 <span>+{growth.toFixed(1)}%</span>
               </span>
             ) : growth < 0 ? (
               <span className="inline-flex items-center gap-0.5 text-rose-600 dark:text-rose-400">
-                <TrendingDown className="w-3.5 h-3.5" />
+                <TrendingDown className="w-3.5 h-3.5 shrink-0" />
                 <span>{growth.toFixed(1)}%</span>
               </span>
             ) : (
               <span className="inline-flex items-center gap-0.5 text-stone-400">
-                <Minus className="w-3.5 h-3.5" />
+                <Minus className="w-3.5 h-3.5 shrink-0" />
                 <span>0.0%</span>
               </span>
             )}
-            <span className="text-[10px] text-stone-400 dark:text-stone-500 font-normal">
-              vs periode lalu
+            <span className="text-[10px] text-stone-400 dark:text-stone-500 font-normal truncate">
+              vs lalu
             </span>
           </div>
         ) : (
-          <span className="text-[11px] text-stone-400 dark:text-stone-500 font-medium">
+          <span className="text-[11px] text-stone-400 dark:text-stone-500 font-medium truncate" title={subtitle}>
             {subtitle || 'Aktual database'}
           </span>
         )}

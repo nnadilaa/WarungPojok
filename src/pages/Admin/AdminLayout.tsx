@@ -161,8 +161,8 @@ export const AdminLayout: React.FC = () => {
           onCloseMobile={() => setMobileSidebarOpen(false)}
         />
 
-        {/* Dynamic Page Outlet with controlled overflow */}
-        <main className="flex-1 min-w-0 w-full overflow-hidden">
+        {/* Dynamic Page Outlet */}
+        <main className="flex-1 min-w-0 w-full">
           <Outlet />
         </main>
 

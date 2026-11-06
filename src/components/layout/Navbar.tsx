@@ -21,7 +21,8 @@ import {
   Tag,
   Sparkles,
   Clock,
-  MapPin
+  MapPin,
+  Heart
 } from 'lucide-react';
 import { ConfirmationDialog } from '../common/ConfirmationDialog';
 import { useCart } from '../../contexts/CartContext';
@@ -156,7 +157,6 @@ export const Navbar: React.FC = () => {
     { label: 'Produk', path: '/produk' },
     { label: 'Promo', path: '/promo' },
     { label: 'Tentang Kami', path: '/tentang-kami' },
-    { label: 'Kontak', path: '/kontak' },
   ];
 
   const isActive = (path: string) => {
@@ -503,6 +503,15 @@ export const Navbar: React.FC = () => {
                         </Link>
 
                         <Link
+                          to="/akun/favorit"
+                          onClick={() => setUserDropdownOpen(false)}
+                          className="flex items-center gap-2.5 px-3.5 py-2 text-stone-700 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-stone-800"
+                        >
+                          <Heart className="w-4 h-4 text-rose-500 fill-rose-500/20" />
+                          <span>Favorit Saya</span>
+                        </Link>
+
+                        <Link
                           to="/notifikasi"
                           onClick={() => setUserDropdownOpen(false)}
                           className="flex items-center gap-2.5 px-3.5 py-2 text-stone-700 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-stone-800"
@@ -831,6 +840,15 @@ export const Navbar: React.FC = () => {
               >
                 <MapPin className="w-4 h-4 text-emerald-600" />
                 <span className="font-medium">Alamat Tersimpan</span>
+              </Link>
+
+              <Link
+                to="/akun/favorit"
+                onClick={() => setMobileAccountOpen(false)}
+                className="flex items-center gap-3 px-3 py-2.5 text-sm text-stone-700 dark:text-stone-200 hover:bg-stone-50 dark:hover:bg-stone-800 rounded-xl"
+              >
+                <Heart className="w-4 h-4 text-rose-500 fill-rose-500/20" />
+                <span className="font-medium">Favorit Saya</span>
               </Link>
 
               <Link

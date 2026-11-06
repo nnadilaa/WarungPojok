@@ -29,6 +29,7 @@ import { ProfilePage } from './pages/Profile';
 import { SavedAddressesPage } from './pages/Addresses';
 import { ReviewPage } from './pages/Review';
 import { OrderTrackingPage } from './pages/OrderTracking';
+import { FavoritesPage } from './pages/Favorites';
 
 // Admin Pages
 import { AdminDashboard } from './pages/Admin/Dashboard';
@@ -94,6 +95,14 @@ export default function App() {
                     element={
                       <ProtectedRoute>
                         <SavedAddressesPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="akun/favorit"
+                    element={
+                      <ProtectedRoute>
+                        <FavoritesPage />
                       </ProtectedRoute>
                     }
                   />
