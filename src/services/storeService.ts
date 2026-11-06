@@ -677,4 +677,299 @@ export const storeService = {
       expenses: filteredExpenses,
     };
   },
+
+  // ================= CUSTOMERS =================
+  getCustomers() {
+    let usersList: any[] = [];
+    try {
+      const savedUsers = localStorage.getItem('wp_all_users_v1');
+      if (savedUsers) {
+        usersList = JSON.parse(savedUsers);
+      }
+    } catch {
+      usersList = [];
+    }
+
+    const customersMap = new Map<string, {
+      uid: string;
+      name: string;
+      email: string;
+      phone: string;
+      joinedDate: string;
+      totalOrders: number;
+      totalSpent: number;
+      lastOrderDate?: string;
+    }>();
+
+    // From user accounts (excluding admin)
+    usersList
+      .filter((u: any) => u.role === 'customer')
+      .forEach((u: any) => {
+        customersMap.set(u.uid, {
+          uid: u.uid,
+          name: u.name,
+          email: u.email,
+          phone: u.phone || '-',
+          joinedDate: u.createdAt || '2026-10-01T08:00:00Z',
+          totalOrders: 0,
+          totalSpent: 0,
+        });
+      });
+
+    // Aggregate from orders
+    for (const order of orders) {
+      const uid = order.customerUid || `guest-${order.customerSnapshot.email}`;
+      let entry = customersMap.get(uid);
+      if (!entry) {
+        entry = {
+          uid,
+          name: order.customerSnapshot.name || 'Pelanggan Toko',
+          email: order.customerSnapshot.email || '-',
+          phone: order.customerSnapshot.phone || '-',
+          joinedDate: order.createdAt,
+          totalOrders: 0,
+          totalSpent: 0,
+        };
+        customersMap.set(uid, entry);
+      }
+
+      entry.totalOrders += 1;
+      if (order.paymentStatus === 'paid_simulated') {
+        entry.totalSpent += (order.subtotal - order.discountTotal);
+      }
+      if (!entry.lastOrderDate || new Date(order.createdAt).getTime() > new Date(entry.lastOrderDate).getTime()) {
+        entry.lastOrderDate = order.createdAt;
+      }
+    }
+
+    return Array.from(customersMap.values());
+  },
+
+  // ================= DASHBOARD ANALYTICS =================
+  getDashboardAnalytics(period: 'today' | '7d' | '30d' | 'month' | 'all' = '7d') {
+    this.checkAndExpireOrdersOnDemand();
+
+    const now = new Date();
+    let currentStartMs = 0;
+    let prevStartMs = 0;
+    let prevEndMs = 0;
+    const currentEndMs = now.getTime();
+
+    if (period === 'today') {
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      currentStartMs = today.getTime();
+      prevStartMs = currentStartMs - 86400000;
+      prevEndMs = currentStartMs;
+    } else if (period === '7d') {
+      currentStartMs = currentEndMs - 7 * 86400000;
+      prevStartMs = currentStartMs - 7 * 86400000;
+      prevEndMs = currentStartMs;
+    } else if (period === '30d') {
+      currentStartMs = currentEndMs - 30 * 86400000;
+      prevStartMs = currentStartMs - 30 * 86400000;
+      prevEndMs = currentStartMs;
+    } else if (period === 'month') {
+      const firstOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+      currentStartMs = firstOfMonth.getTime();
+      const firstOfPrevMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+      prevStartMs = firstOfPrevMonth.getTime();
+      prevEndMs = currentStartMs;
+    } else {
+      // 'all'
+      currentStartMs = 0;
+    }
+
+    // Filter paid simulated orders for current and previous period
+    const allPaidOrders = orders.filter((o) => o.paymentStatus === 'paid_simulated');
+    const currentPaidOrders = currentStartMs === 0 
+      ? allPaidOrders 
+      : allPaidOrders.filter((o) => {
+          const t = new Date(o.paidAt || o.createdAt).getTime();
+          return t >= currentStartMs && t <= currentEndMs;
+        });
+
+    const prevPaidOrders = (currentStartMs === 0 || prevStartMs === 0) 
+      ? [] 
+      : allPaidOrders.filter((o) => {
+          const t = new Date(o.paidAt || o.createdAt).getTime();
+          return t >= prevStartMs && t < prevEndMs;
+        });
+
+    // 1. Total Revenue (Omzet)
+    const currentRevenue = currentPaidOrders.reduce((sum, o) => sum + (o.subtotal - o.discountTotal), 0);
+    const prevRevenue = prevPaidOrders.reduce((sum, o) => sum + (o.subtotal - o.discountTotal), 0);
+    const revenueGrowth = prevRevenue > 0 ? ((currentRevenue - prevRevenue) / prevRevenue) * 100 : 0;
+
+    // 2. Total Orders
+    const currentOrderCount = currentPaidOrders.length;
+    const prevOrderCount = prevPaidOrders.length;
+    const orderGrowth = prevOrderCount > 0 ? ((currentOrderCount - prevOrderCount) / prevOrderCount) * 100 : 0;
+
+    // 3. Products
+    const activeProducts = products.filter((p) => p.isActive);
+    const totalProducts = activeProducts.length;
+
+    // 4. Customers
+    const customers = this.getCustomers();
+    const totalCustomers = customers.length;
+
+    // 5. Expenses
+    const currentExpenses = currentStartMs === 0 
+      ? expenses 
+      : expenses.filter((e) => {
+          const t = new Date(e.expenseDate).getTime();
+          return t >= currentStartMs && t <= currentEndMs;
+        });
+    const totalExpenses = currentExpenses.reduce((sum, e) => sum + e.amount, 0);
+
+    // 6. Net Profit
+    let totalHPP = 0;
+    for (const order of currentPaidOrders) {
+      for (const item of order.items) {
+        totalHPP += (item.costPerBaseUnitSnapshot || 0) * (item.baseQty || 1) * item.quantity;
+      }
+    }
+    const grossProfit = currentRevenue - totalHPP;
+    const netProfit = grossProfit - totalExpenses;
+
+    // 7. Sales Over Time (Chart Data)
+    // Generate daily buckets
+    const daysCount = period === 'today' ? 1 : period === '7d' ? 7 : period === '30d' ? 30 : 14;
+    const chartMap = new Map<string, { label: string; revenue: number; orderCount: number }>();
+
+    for (let i = daysCount - 1; i >= 0; i--) {
+      const d = new Date(now.getTime() - i * 86400000);
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      const key = `${yyyy}-${mm}-${dd}`;
+      const dayNames = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+      const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+      const label = daysCount <= 7 
+        ? `${dayNames[d.getDay()]} (${dd}/${mm})` 
+        : `${dd} ${monthNames[d.getMonth()]}`;
+
+      chartMap.set(key, { label, revenue: 0, orderCount: 0 });
+    }
+
+    for (const order of currentPaidOrders) {
+      const orderDate = new Date(order.paidAt || order.createdAt);
+      const yyyy = orderDate.getFullYear();
+      const mm = String(orderDate.getMonth() + 1).padStart(2, '0');
+      const dd = String(orderDate.getDate()).padStart(2, '0');
+      const key = `${yyyy}-${mm}-${dd}`;
+      const bucket = chartMap.get(key);
+      if (bucket) {
+        bucket.revenue += (order.subtotal - order.discountTotal);
+        bucket.orderCount += 1;
+      }
+    }
+
+    const chartData = Array.from(chartMap.entries()).map(([dateKey, val]) => ({
+      date: dateKey,
+      label: val.label,
+      revenue: val.revenue,
+      orderCount: val.orderCount,
+    }));
+
+    // 8. Sales By Category (Donut Chart)
+    const categoryMap = new Map<string, number>();
+    for (const cat of categories) {
+      categoryMap.set(cat.id, 0);
+    }
+
+    for (const order of currentPaidOrders) {
+      for (const item of order.items) {
+        const prod = products.find((p) => p.id === item.productId);
+        const catId = prod?.categoryId || 'sembako';
+        categoryMap.set(catId, (categoryMap.get(catId) || 0) + item.lineTotal);
+      }
+    }
+
+    const totalCategorySales = Array.from(categoryMap.values()).reduce((a, b) => a + b, 0);
+    const categoryPalette = [
+      '#059669', // Emerald
+      '#0284c7', // Sky
+      '#8b5cf6', // Violet
+      '#f59e0b', // Amber
+      '#ec4899', // Pink
+      '#14b8a6', // Teal
+      '#6366f1', // Indigo
+      '#64748b', // Slate
+    ];
+
+    const categorySales = categories
+      .map((cat, idx) => {
+        const sales = categoryMap.get(cat.id) || 0;
+        const percentage = totalCategorySales > 0 ? (sales / totalCategorySales) * 100 : 0;
+        return {
+          id: cat.id,
+          name: cat.name,
+          sales,
+          percentage: Number(percentage.toFixed(1)),
+          color: categoryPalette[idx % categoryPalette.length],
+        };
+      })
+      .filter((c) => c.sales > 0 || totalCategorySales === 0)
+      .sort((a, b) => b.sales - a.sales);
+
+    // 9. Top Products
+    // Rank by soldCount or revenue from order items
+    const topProducts = [...products]
+      .filter((p) => p.isActive)
+      .sort((a, b) => (b.soldCount || 0) - (a.soldCount || 0))
+      .slice(0, 5)
+      .map((p) => {
+        const cat = categories.find((c) => c.id === p.categoryId);
+        const defaultOpt = p.saleOptions.find((o) => o.isActive) || p.saleOptions[0];
+        const estimatedRevenue = (p.soldCount || 0) * (defaultOpt?.price || 10000);
+        return {
+          id: p.id,
+          name: p.name,
+          categoryName: cat?.name || 'Sembako',
+          imageUrl: p.imageUrls[0],
+          soldCount: p.soldCount || 0,
+          unitLabel: p.baseUnit.label,
+          estimatedRevenue,
+        };
+      });
+
+    // 10. Recent Orders (5 to 10)
+    const recentOrders = orders.slice(0, 8);
+
+    // 11. Inventory Status
+    const outOfStock = products.filter((p) => p.onHandQtyBase - p.reservedQtyBase <= 0);
+    const lowStock = products.filter((p) => {
+      const avail = p.onHandQtyBase - p.reservedQtyBase;
+      return avail > 0 && avail <= 10;
+    });
+    const safeStock = products.filter((p) => p.onHandQtyBase - p.reservedQtyBase > 10);
+
+    return {
+      period,
+      revenue: currentRevenue,
+      prevRevenue,
+      revenueGrowth,
+      orders: currentOrderCount,
+      prevOrders: prevOrderCount,
+      orderGrowth,
+      totalProducts,
+      totalCustomers,
+      totalExpenses,
+      grossProfit,
+      totalHPP,
+      netProfit,
+      chartData,
+      categorySales,
+      totalCategorySales,
+      topProducts,
+      recentOrders,
+      inventory: {
+        outOfStock,
+        lowStock,
+        safeStock,
+      },
+    };
+  },
 };
+

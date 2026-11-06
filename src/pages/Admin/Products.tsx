@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { 
   Package, 
   Plus, 
@@ -185,14 +186,13 @@ export const AdminProducts: React.FC = () => {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={handleOpenAdd}
+        <Link
+          to="/admin/produk/tambah"
           className="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs flex items-center gap-1.5 transition-colors shadow-xs self-start sm:self-auto"
         >
           <Plus className="w-4 h-4" />
           <span>Tambah Produk Baru</span>
-        </button>
+        </Link>
       </div>
 
       {/* Filter / Search Bar */}
@@ -284,14 +284,13 @@ export const AdminProducts: React.FC = () => {
                   </td>
                   <td className="py-3.5 px-4 text-right">
                     <div className="flex items-center justify-end gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => handleOpenEdit(prod)}
-                        className="p-1.5 rounded-lg text-stone-500 hover:text-emerald-700 hover:bg-stone-100 dark:hover:bg-stone-800"
-                        title="Edit Produk"
+                      <Link
+                        to={`/admin/produk/edit/${prod.id}`}
+                        className="p-1.5 rounded-lg text-stone-500 hover:text-emerald-700 hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors"
+                        title="Edit Produk (Form Lengkap)"
                       >
                         <Edit className="w-4 h-4" />
-                      </button>
+                      </Link>
                       <button
                         type="button"
                         onClick={() => handleDelete(prod.id, prod.name)}

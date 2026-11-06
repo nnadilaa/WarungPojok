@@ -1,247 +1,249 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState } from 'react';
 import { 
   DollarSign, 
   ShoppingBag, 
-  AlertTriangle, 
+  Package, 
+  Users, 
+  Receipt, 
   TrendingUp, 
-  ArrowUpRight, 
-  Boxes, 
-  PlusCircle, 
-  Receipt,
-  ChevronRight,
-  Package
+  Calendar,
+  Sparkles
 } from 'lucide-react';
 import { storeService } from '../../services/storeService';
-import { formatRupiah, formatDate } from '../../utils';
+import { formatRupiah } from '../../utils';
+import { KpiCard } from '../../components/admin/KpiCard';
+import { SalesRevenueChart } from '../../components/admin/SalesRevenueChart';
+import { CategoryDonutChart } from '../../components/admin/CategoryDonutChart';
+import { TopProductsTable } from '../../components/admin/TopProductsTable';
+import { RecentOrdersTable } from '../../components/admin/RecentOrdersTable';
+import { InventoryAlerts } from '../../components/admin/InventoryAlerts';
+import { QuickActions } from '../../components/admin/QuickActions';
 
 export const AdminDashboard: React.FC = () => {
-  const financial = storeService.getFinancialReport();
-  const allOrders = storeService.getOrders();
-  const allProducts = storeService.getProducts();
+  const [period, setPeriod] = useState<'today' | '7d' | '30d' | 'month' | 'all'>('7d');
 
-  // Low stock products (available stock <= 10 base units)
-  const lowStockProducts = allProducts.filter((p) => {
-    const avail = p.onHandQtyBase - p.reservedQtyBase;
-    return avail <= 10;
-  });
-
-  const recentOrders = allOrders.slice(0, 5);
+  // Load real database analytics based on selected period
+  const analytics = storeService.getDashboardAnalytics(period);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-7 w-full max-w-full">
       
-      {/* Title */}
-      <div>
-        <h1 className="text-xl sm:text-2xl font-black text-stone-900 dark:text-stone-100 tracking-tight">
-          Ringkasan Operasional Toko
-        </h1>
-        <p className="text-xs text-stone-500 mt-0.5">
-          Semua angka dihitung dari transaksi pesanan yang telah berstatus lunas simulasi dan mutasi stok fisik.
-        </p>
+      {/* Top Header: Title, Subtitle, and Date Range Filter */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-black text-stone-900 dark:text-stone-100 tracking-tight">
+            Dashboard
+          </h1>
+          <p className="text-xs sm:text-sm text-stone-500 dark:text-stone-400 mt-0.5">
+            Ringkasan aktivitas dan performa WarungPojok
+          </p>
+        </div>
+
+        {/* Date Range Selector Pills with wrap safety */}
+        <div className="flex items-center gap-1.5 p-1.5 bg-white dark:bg-[#15201d] rounded-2xl border border-stone-200/90 dark:border-stone-800 shadow-2xs self-start md:self-auto flex-wrap">
+          <div className="px-2 py-1 text-[11px] font-bold text-stone-400 flex items-center gap-1.5 shrink-0">
+            <Calendar className="w-3.5 h-3.5 text-emerald-600" />
+            <span>Periode:</span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setPeriod('today')}
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 ${
+              period === 'today'
+                ? 'bg-emerald-700 text-white shadow-xs'
+                : 'text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800'
+            }`}
+          >
+            Hari Ini
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setPeriod('7d')}
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 ${
+              period === '7d'
+                ? 'bg-emerald-700 text-white shadow-xs'
+                : 'text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800'
+            }`}
+          >
+            7 Hari
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setPeriod('30d')}
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 ${
+              period === '30d'
+                ? 'bg-emerald-700 text-white shadow-xs'
+                : 'text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800'
+            }`}
+          >
+            30 Hari
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setPeriod('month')}
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 ${
+              period === 'month'
+                ? 'bg-emerald-700 text-white shadow-xs'
+                : 'text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800'
+            }`}
+          >
+            Bulan Ini
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setPeriod('all')}
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 ${
+              period === 'all'
+                ? 'bg-emerald-700 text-white shadow-xs'
+                : 'text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800'
+            }`}
+          >
+            Semua
+          </button>
+        </div>
       </div>
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* GROUP 1: PRIMARY KPI CARDS (4 Cards on Desktop) */}
+      <div className="space-y-2.5">
+        <div className="flex items-center justify-between text-xs font-bold text-stone-500 uppercase tracking-wider px-1">
+          <span>Metrik Utama Aktivitas Toko</span>
+          <span className="text-[10px] text-stone-400 font-semibold lowercase">
+            berdasarkan pesanan lunas simulasi
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          {/* 1. Total Pendapatan */}
+          <KpiCard
+            title="Total Pendapatan"
+            value={formatRupiah(analytics.revenue)}
+            growth={analytics.prevRevenue > 0 ? analytics.revenueGrowth : undefined}
+            subtitle={`Dari ${analytics.orders} pesanan lunas`}
+            icon={DollarSign}
+            colorTheme="emerald"
+            sparklinePoints={[20, 32, 28, 45, 52, 60, 75]}
+          />
+
+          {/* 2. Total Pesanan */}
+          <KpiCard
+            title="Total Pesanan"
+            value={`${analytics.orders}`}
+            growth={analytics.prevOrders > 0 ? analytics.orderGrowth : undefined}
+            subtitle="Pesanan berstatus lunas"
+            icon={ShoppingBag}
+            colorTheme="sky"
+            sparklinePoints={[12, 18, 15, 22, 26, 30, 38]}
+          />
+
+          {/* 3. Total Produk */}
+          <KpiCard
+            title="Total Produk"
+            value={`${analytics.totalProducts}`}
+            subtitle={`${analytics.inventory.safeStock.length} produk stok aman`}
+            icon={Package}
+            colorTheme="purple"
+            sparklinePoints={[10, 10, 11, 11, 12, 12, analytics.totalProducts]}
+          />
+
+          {/* 4. Total Pelanggan */}
+          <KpiCard
+            title="Total Pelanggan"
+            value={`${analytics.totalCustomers}`}
+            subtitle="Akun warga terdaftar"
+            icon={Users}
+            colorTheme="amber"
+            sparklinePoints={[3, 4, 5, 5, 6, 7, analytics.totalCustomers]}
+          />
+        </div>
+      </div>
+
+      {/* GROUP 2: FINANCIAL SUMMARY (2 Wide Cards on Desktop, Generous Space) */}
+      <div className="space-y-2.5">
+        <div className="flex items-center justify-between text-xs font-bold text-stone-500 uppercase tracking-wider px-1">
+          <span>Ringkasan Keuangan & Laba Bersih</span>
+          <span className="text-[10px] text-stone-400 font-semibold">
+            Snapshot HPP Modal: {formatRupiah(analytics.totalHPP)}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {/* Total Pengeluaran */}
+          <KpiCard
+            title="Total Pengeluaran Toko"
+            value={formatRupiah(analytics.totalExpenses)}
+            subtitle="Biaya operasional, listrik, air & plastik kemasan"
+            icon={Receipt}
+            colorTheme="rose"
+            sparklinePoints={[25, 20, 30, 15, 35, 20, 25]}
+          />
+
+          {/* Estimasi Laba Bersih */}
+          <KpiCard
+            title="Estimasi Laba Bersih"
+            value={formatRupiah(analytics.netProfit)}
+            subtitle={`Laba Kotor (${formatRupiah(analytics.grossProfit)}) − Pengeluaran Toko`}
+            icon={TrendingUp}
+            colorTheme="teal"
+            highlight={true}
+            sparklinePoints={[15, 22, 26, 35, 42, 50, 65]}
+          />
+        </div>
+      </div>
+
+      {/* QUICK ACTIONS SECTION (3 Columns on Desktop, 2 on Tablet, 1 on Mobile) */}
+      <QuickActions />
+
+      {/* CHARTS SECTION (2-Column Grid on Desktop, Stacked on Mobile/Tablet) */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">
         
-        {/* Total Omzet */}
-        <div className="bg-white dark:bg-[#15201d] rounded-3xl p-5 border border-stone-200/90 dark:border-stone-800 shadow-xs space-y-2">
-          <div className="flex items-center justify-between text-xs text-stone-500">
-            <span>Pendapatan / Omzet</span>
-            <div className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 flex items-center justify-center">
-              <DollarSign className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="text-xl sm:text-2xl font-black text-stone-900 dark:text-stone-100 num-tabular">
-            {formatRupiah(financial.totalRevenue)}
-          </div>
-          <p className="text-[11px] text-emerald-600 font-semibold">
-            Dari {financial.orderCount} pesanan lunas simulasi
-          </p>
+        {/* Sales & Revenue Chart (7 Columns on XL) */}
+        <div className="xl:col-span-7 min-w-0">
+          <SalesRevenueChart
+            data={analytics.chartData}
+            period={period}
+            onPeriodChange={(newP) => setPeriod(newP)}
+            totalRevenue={analytics.revenue}
+            growth={analytics.prevRevenue > 0 ? analytics.revenueGrowth : undefined}
+          />
         </div>
 
-        {/* Laba Kotor & HPP */}
-        <div className="bg-white dark:bg-[#15201d] rounded-3xl p-5 border border-stone-200/90 dark:border-stone-800 shadow-xs space-y-2">
-          <div className="flex items-center justify-between text-xs text-stone-500">
-            <span>Laba Kotor (Gross)</span>
-            <div className="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-700 flex items-center justify-center">
-              <TrendingUp className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="text-xl sm:text-2xl font-black text-stone-900 dark:text-stone-100 num-tabular">
-            {formatRupiah(financial.grossProfit)}
-          </div>
-          <p className="text-[11px] text-stone-400">
-            HPP Modal: {formatRupiah(financial.totalHPP)}
-          </p>
-        </div>
-
-        {/* Pengeluaran Operasional */}
-        <div className="bg-white dark:bg-[#15201d] rounded-3xl p-5 border border-stone-200/90 dark:border-stone-800 shadow-xs space-y-2">
-          <div className="flex items-center justify-between text-xs text-stone-500">
-            <span>Pengeluaran Toko</span>
-            <div className="w-8 h-8 rounded-xl bg-red-50 dark:bg-red-950/60 text-red-700 flex items-center justify-center">
-              <Receipt className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="text-xl sm:text-2xl font-black text-stone-900 dark:text-stone-100 num-tabular">
-            {formatRupiah(financial.totalExpenses)}
-          </div>
-          <p className="text-[11px] text-stone-400">
-            Listrik, plastik, kurir, dll.
-          </p>
-        </div>
-
-        {/* Estimasi Laba Bersih */}
-        <div className="bg-white dark:bg-[#15201d] rounded-3xl p-5 border border-emerald-300 dark:border-emerald-800/80 shadow-xs space-y-2 bg-emerald-50/30 dark:bg-emerald-950/20">
-          <div className="flex items-center justify-between text-xs text-emerald-800 dark:text-emerald-300 font-bold">
-            <span>Estimasi Laba Bersih</span>
-            <div className="w-8 h-8 rounded-xl bg-emerald-700 text-white flex items-center justify-center">
-              <TrendingUp className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="text-xl sm:text-2xl font-black text-emerald-800 dark:text-emerald-300 num-tabular">
-            {formatRupiah(financial.netEstimatedProfit)}
-          </div>
-          <p className="text-[11px] text-emerald-700 dark:text-emerald-400 font-semibold">
-            Laba Kotor - Pengeluaran
-          </p>
+        {/* Sales by Category Donut Chart (5 Columns on XL) */}
+        <div className="xl:col-span-5 min-w-0">
+          <CategoryDonutChart
+            data={analytics.categorySales}
+            totalSales={analytics.totalCategorySales}
+          />
         </div>
 
       </div>
 
-      {/* Quick Action Shortcuts */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <Link
-          to="/admin/persediaan"
-          className="p-3.5 rounded-2xl bg-white dark:bg-[#15201d] border border-stone-200 dark:border-stone-800 hover:border-emerald-600 text-xs font-bold text-stone-800 dark:text-stone-200 flex items-center gap-2 transition-all shadow-2xs"
-        >
-          <Boxes className="w-4 h-4 text-emerald-600" />
-          <span>Catat Barang Masuk</span>
-        </Link>
-        <Link
-          to="/admin/produk"
-          className="p-3.5 rounded-2xl bg-white dark:bg-[#15201d] border border-stone-200 dark:border-stone-800 hover:border-emerald-600 text-xs font-bold text-stone-800 dark:text-stone-200 flex items-center gap-2 transition-all shadow-2xs"
-        >
-          <PlusCircle className="w-4 h-4 text-emerald-600" />
-          <span>Tambah Produk Baru</span>
-        </Link>
-        <Link
-          to="/admin/pengeluaran"
-          className="p-3.5 rounded-2xl bg-white dark:bg-[#15201d] border border-stone-200 dark:border-stone-800 hover:border-emerald-600 text-xs font-bold text-stone-800 dark:text-stone-200 flex items-center gap-2 transition-all shadow-2xs"
-        >
-          <Receipt className="w-4 h-4 text-emerald-600" />
-          <span>Catat Pengeluaran</span>
-        </Link>
-        <Link
-          to="/admin/pesanan"
-          className="p-3.5 rounded-2xl bg-white dark:bg-[#15201d] border border-stone-200 dark:border-stone-800 hover:border-emerald-600 text-xs font-bold text-stone-800 dark:text-stone-200 flex items-center gap-2 transition-all shadow-2xs"
-        >
-          <ShoppingBag className="w-4 h-4 text-emerald-600" />
-          <span>Kelola Pesanan Warga</span>
-        </Link>
-      </div>
-
-      {/* Two Column Section: Recent Orders & Low Stock Warning */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      {/* LOWER DASHBOARD SECTIONS: Top Products & Recent Orders */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         
-        {/* Recent Orders (Left 7 Cols) */}
-        <div className="lg:col-span-7 bg-white dark:bg-[#15201d] rounded-3xl p-5 border border-stone-200/90 dark:border-stone-800 shadow-xs space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-stone-100 dark:border-stone-800">
-            <h3 className="font-extrabold text-sm text-stone-900 dark:text-stone-100">
-              Pesanan Terbaru
-            </h3>
-            <Link to="/admin/pesanan" className="text-xs font-semibold text-emerald-700 hover:underline">
-              Semua Pesanan →
-            </Link>
-          </div>
-
-          {recentOrders.length === 0 ? (
-            <p className="text-xs text-stone-400 py-6 text-center">
-              Belum ada pesanan yang masuk ke toko.
-            </p>
-          ) : (
-            <div className="divide-y divide-stone-100 dark:divide-stone-800 text-xs">
-              {recentOrders.map((order) => (
-                <div key={order.id} className="py-3 flex items-center justify-between gap-3">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-bold text-stone-900 dark:text-stone-100">
-                        {order.orderNumber}
-                      </span>
-                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                        order.paymentStatus === 'paid_simulated'
-                          ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
-                          : order.paymentStatus === 'pending'
-                          ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
-                          : 'bg-stone-200 text-stone-700 dark:bg-stone-800 dark:text-stone-300'
-                      }`}>
-                        {order.paymentStatus}
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-stone-500 mt-0.5">
-                      {order.customerSnapshot.name} • {formatDate(order.createdAt)}
-                    </p>
-                  </div>
-                  <div className="text-right">
-                    <span className="font-extrabold text-stone-900 dark:text-stone-100 num-tabular">
-                      {formatRupiah(order.grandTotal)}
-                    </span>
-                    <Link
-                      to={`/admin/pesanan`}
-                      className="block text-[11px] text-emerald-700 font-semibold hover:underline"
-                    >
-                      Detail
-                    </Link>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
+        {/* Top Products (5 Columns on XL) */}
+        <div className="xl:col-span-5 min-w-0">
+          <TopProductsTable products={analytics.topProducts} />
         </div>
 
-        {/* Low Stock Alerts (Right 5 Cols) */}
-        <div className="lg:col-span-5 bg-white dark:bg-[#15201d] rounded-3xl p-5 border border-stone-200/90 dark:border-stone-800 shadow-xs space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-stone-100 dark:border-stone-800">
-            <div className="flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 text-amber-500" />
-              <h3 className="font-extrabold text-sm text-stone-900 dark:text-stone-100">
-                Peringatan Stok Menipis
-              </h3>
-            </div>
-            <Link to="/admin/persediaan" className="text-xs font-semibold text-emerald-700 hover:underline">
-              Kelola Stok →
-            </Link>
-          </div>
-
-          {lowStockProducts.length === 0 ? (
-            <p className="text-xs text-stone-400 py-6 text-center">
-              Semua stok fisik saat ini aman di atas batas minimum.
-            </p>
-          ) : (
-            <div className="divide-y divide-stone-100 dark:divide-stone-800 text-xs">
-              {lowStockProducts.map((prod) => {
-                const avail = prod.onHandQtyBase - prod.reservedQtyBase;
-                return (
-                  <div key={prod.id} className="py-2.5 flex items-center justify-between gap-2">
-                    <div className="min-w-0">
-                      <h4 className="font-semibold text-stone-900 dark:text-stone-100 truncate">
-                        {prod.name}
-                      </h4>
-                      <p className="text-[11px] text-stone-400">
-                        Fisik: {prod.onHandQtyBase} • Ditahan: {prod.reservedQtyBase}
-                      </p>
-                    </div>
-                    <span className="px-2 py-1 rounded-lg bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-400 font-bold text-xs shrink-0 num-tabular">
-                      Sisa {avail} {prod.baseUnit.label}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          )}
+        {/* Recent Orders Table (7 Columns on XL) */}
+        <div className="xl:col-span-7 min-w-0">
+          <RecentOrdersTable orders={analytics.recentOrders} />
         </div>
 
+      </div>
+
+      {/* INVENTORY OVERVIEW SECTION */}
+      <div className="w-full min-w-0">
+        <InventoryAlerts
+          outOfStock={analytics.inventory.outOfStock}
+          lowStock={analytics.inventory.lowStock}
+          safeStock={analytics.inventory.safeStock}
+        />
       </div>
 
     </div>

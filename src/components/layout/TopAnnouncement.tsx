@@ -6,7 +6,7 @@ export const TopAnnouncement: React.FC = () => {
   const settings = storeService.getSettings();
 
   return (
-    <div className="bg-emerald-950 text-emerald-100 text-xs py-2 px-4 transition-colors border-b border-emerald-900/50">
+    <div className="hidden md:block bg-emerald-950 text-emerald-100 text-xs py-2 px-4 transition-colors border-b border-emerald-900/50">
       <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-center md:text-left">
           <span className="inline-flex items-center gap-1 bg-emerald-800/80 text-emerald-200 text-[11px] font-semibold px-2 py-0.5 rounded-full uppercase tracking-wider">

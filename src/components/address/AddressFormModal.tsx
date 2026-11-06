@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { 
   X, 
   MapPin, 
@@ -126,10 +127,30 @@ export const AddressFormModal: React.FC<AddressFormModalProps> = ({
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/60 dark:bg-black/75 backdrop-blur-xs overflow-y-auto animate-in fade-in duration-150">
+  const modalContent = (
+    <div 
+      className="fixed inset-0 flex items-center justify-center p-4 bg-stone-900/65 dark:bg-black/80 backdrop-blur-xs overflow-y-auto animate-in fade-in duration-200"
+      style={{
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        zIndex: 99999,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+      onClick={!isSubmitting ? onClose : undefined}
+    >
       <div 
-        className="relative w-full max-w-xl bg-white dark:bg-[#15201d] rounded-3xl p-6 sm:p-8 border border-stone-200/90 dark:border-stone-800 shadow-2xl my-8 space-y-6 animate-in zoom-in-95 duration-150"
+        className="relative w-full max-w-xl bg-white dark:bg-[#15201d] rounded-3xl p-6 sm:p-8 border border-stone-200/90 dark:border-stone-800 shadow-2xl my-auto space-y-6 animate-in zoom-in-95 duration-150"
+        style={{
+          width: 'calc(100% - 32px)',
+          maxWidth: '576px',
+          maxHeight: 'calc(100vh - 48px)',
+          overflowY: 'auto',
+        }}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -370,4 +391,6 @@ export const AddressFormModal: React.FC<AddressFormModalProps> = ({
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 };

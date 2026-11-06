@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { AlertCircle, AlertTriangle, HelpCircle, X } from 'lucide-react';
 
 interface ConfirmationDialogProps {
@@ -30,8 +31,16 @@ export const ConfirmationDialog: React.FC<ConfirmationDialogProps> = ({
         onCancel();
       }
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    if (isOpen) {
+      window.addEventListener('keydown', handleKeyDown);
+      // Prevent background scrolling while modal is active
+      const originalOverflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+      return () => {
+        window.removeEventListener('keydown', handleKeyDown);
+        document.body.style.overflow = originalOverflow;
+      };
+    }
   }, [isOpen, isLoading, onCancel]);
 
   if (!isOpen) return null;
@@ -39,13 +48,30 @@ export const ConfirmationDialog: React.FC<ConfirmationDialogProps> = ({
   const isDanger = variant === 'danger';
   const isWarning = variant === 'warning';
 
-  return (
+  const modalContent = (
     <div 
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/60 dark:bg-black/75 backdrop-blur-xs animate-in fade-in duration-150"
+      className="fixed inset-0 flex items-center justify-center p-4 bg-stone-900/65 dark:bg-black/80 backdrop-blur-xs transition-opacity animate-in fade-in duration-200"
+      style={{
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        zIndex: 99999,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
       onClick={!isLoading ? onCancel : undefined}
     >
       <div 
-        className="relative w-full max-w-md bg-white dark:bg-[#15201d] rounded-3xl p-6 sm:p-7 border border-stone-200/90 dark:border-stone-800 shadow-2xl space-y-5 animate-in zoom-in-95 duration-150"
+        className="relative bg-white dark:bg-[#15201d] rounded-3xl p-6 sm:p-7 border border-stone-200/90 dark:border-stone-800 shadow-2xl space-y-5 animate-in zoom-in-95 duration-150 mx-auto"
+        style={{
+          width: 'calc(100% - 32px)',
+          maxWidth: '448px',
+          maxHeight: 'calc(100vh - 64px)',
+          overflowY: 'auto',
+        }}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header Icon + Title */}
@@ -80,6 +106,7 @@ export const ConfirmationDialog: React.FC<ConfirmationDialogProps> = ({
             disabled={isLoading}
             onClick={onCancel}
             className="text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 p-1 rounded-full transition-colors"
+            aria-label="Tutup dialog"
           >
             <X className="w-4 h-4" />
           </button>
@@ -115,4 +142,6 @@ export const ConfirmationDialog: React.FC<ConfirmationDialogProps> = ({
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 };

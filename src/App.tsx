@@ -33,12 +33,16 @@ import { OrderTrackingPage } from './pages/OrderTracking';
 // Admin Pages
 import { AdminDashboard } from './pages/Admin/Dashboard';
 import { AdminProducts } from './pages/Admin/Products';
+import { AdminProductFormPage } from './pages/Admin/ProductFormPage';
 import { AdminInventory } from './pages/Admin/Inventory';
 import { AdminOrders } from './pages/Admin/Orders';
 import { AdminExpenses } from './pages/Admin/Expenses';
 import { AdminReports } from './pages/Admin/Reports';
 import { AdminPriceHistory } from './pages/Admin/PriceHistory';
 import { AdminSettings } from './pages/Admin/Settings';
+import { AdminCustomers } from './pages/Admin/Customers';
+import { AdminHelp } from './pages/Admin/Help';
+
 
 export default function App() {
   return (
@@ -107,6 +111,8 @@ export default function App() {
                 <Route path="/admin" element={<AdminLayout />}>
                   <Route index element={<AdminDashboard />} />
                   <Route path="produk" element={<AdminProducts />} />
+                  <Route path="produk/tambah" element={<AdminProductFormPage />} />
+                  <Route path="produk/edit/:productId" element={<AdminProductFormPage />} />
                   <Route path="kategori" element={<AdminProducts />} />
                   <Route path="persediaan" element={<AdminInventory />} />
                   <Route path="stok/masuk" element={<AdminInventory />} />
@@ -114,11 +120,13 @@ export default function App() {
                   <Route path="stok/riwayat" element={<AdminInventory />} />
                   <Route path="pesanan" element={<AdminOrders />} />
                   <Route path="pesanan/:orderId" element={<AdminOrders />} />
+                  <Route path="pelanggan" element={<AdminCustomers />} />
                   <Route path="pengeluaran" element={<AdminExpenses />} />
                   <Route path="pemasukan" element={<AdminReports />} />
                   <Route path="laporan" element={<AdminReports />} />
                   <Route path="riwayat-harga" element={<AdminPriceHistory />} />
                   <Route path="pengaturan" element={<AdminSettings />} />
+                  <Route path="bantuan" element={<AdminHelp />} />
                 </Route>
 
                 {/* Catch-all redirect to Home */}

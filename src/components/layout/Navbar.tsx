@@ -43,6 +43,7 @@ export const Navbar: React.FC = () => {
   const [searchResults, setSearchResults] = useState<Product[]>([]);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [mobileAccountOpen, setMobileAccountOpen] = useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   const [notifDropdownOpen, setNotifDropdownOpen] = useState(false);
   const [notifications, setNotifications] = useState<StoreNotification[]>([]);
@@ -52,6 +53,16 @@ export const Navbar: React.FC = () => {
   const searchContainerRef = useRef<HTMLDivElement>(null);
   const mobileSearchRef = useRef<HTMLDivElement>(null);
   const notifDropdownRef = useRef<HTMLDivElement>(null);
+  const mobileAccountRef = useRef<HTMLDivElement>(null);
+
+  // Close menus on route change
+  useEffect(() => {
+    setMobileMenuOpen(false);
+    setMobileAccountOpen(false);
+    setUserDropdownOpen(false);
+    setNotifDropdownOpen(false);
+    setIsSearchOpen(false);
+  }, [location.pathname]);
 
   // Sync notifications on mount and interval
   useEffect(() => {
@@ -145,6 +156,7 @@ export const Navbar: React.FC = () => {
     { label: 'Produk', path: '/produk' },
     { label: 'Promo', path: '/promo' },
     { label: 'Tentang Kami', path: '/tentang-kami' },
+    { label: 'Kontak', path: '/kontak' },
   ];
 
   const isActive = (path: string) => {
@@ -167,22 +179,34 @@ export const Navbar: React.FC = () => {
     }
   };
 
+  const handleSwitchShowcaseRole = (targetRole: 'admin' | 'customer') => {
+    quickSwitchUser(targetRole);
+    setUserDropdownOpen(false);
+    setMobileAccountOpen(false);
+    setMobileMenuOpen(false);
+    if (targetRole === 'admin') {
+      navigate('/admin', { replace: true });
+    } else {
+      navigate('/', { replace: true });
+    }
+  };
+
   return (
     <>
       <header className="sticky top-0 z-40 bg-white/95 dark:bg-[#121a18]/95 backdrop-blur-md border-b border-stone-200/80 dark:border-stone-800 transition-colors">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3">
-          <div className="flex items-center justify-between gap-3 sm:gap-4 lg:gap-6">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 sm:py-3">
+          <div className="flex items-center justify-between gap-2 sm:gap-4 lg:gap-6">
             
-            {/* 1. Brand Logo & Title: WarungPojok */}
-            <Link to="/" className="flex items-center gap-2.5 shrink-0 group">
-              <div className="w-10 h-10 rounded-xl bg-emerald-700 dark:bg-emerald-600 flex items-center justify-center text-white shadow-sm group-hover:bg-emerald-800 transition-colors">
+            {/* 1. Brand Logo & Title: WarungPojok (Compact on small mobile) */}
+            <Link to="/" className="flex items-center gap-2 sm:gap-2.5 shrink-0 group min-w-0">
+              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-emerald-700 dark:bg-emerald-600 flex items-center justify-center text-white shadow-sm group-hover:bg-emerald-800 transition-colors shrink-0">
                 <Store className="w-5 h-5" />
               </div>
-              <div className="flex flex-col">
-                <span className="font-bold text-lg leading-tight text-emerald-900 dark:text-emerald-300 tracking-tight">
+              <div className="flex flex-col min-w-0">
+                <span className="font-bold text-base sm:text-lg leading-tight text-emerald-900 dark:text-emerald-300 tracking-tight truncate">
                   WarungPojok
                 </span>
-                <span className="text-[11px] text-stone-500 dark:text-stone-400 font-medium">
+                <span className="hidden sm:inline text-[11px] text-stone-500 dark:text-stone-400 font-medium truncate">
                   Sembako Segar & Terpercaya
                 </span>
               </div>
@@ -276,7 +300,7 @@ export const Navbar: React.FC = () => {
               )}
             </div>
 
-            {/* 3. Navigation Links (Beranda, Produk, Promo, Tentang Kami) */}
+            {/* 3. Navigation Links (Beranda, Produk, Promo, Tentang Kami, Kontak) */}
             <nav className="hidden lg:flex items-center gap-6 text-sm font-medium">
               {navLinks.map((link) => (
                 <Link
@@ -293,10 +317,10 @@ export const Navbar: React.FC = () => {
               ))}
             </nav>
 
-            {/* 4. Right Controls: Theme Toggle, Notifications, Cart, and User / Login */}
-            <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+            {/* 4A. DESKTOP RIGHT CONTROLS (Theme, Notifs, Cart, User) */}
+            <div className="hidden md:flex items-center gap-2 sm:gap-2.5 shrink-0">
               
-              {/* Theme Toggle */}
+              {/* Desktop Theme Toggle */}
               <button
                 type="button"
                 onClick={toggleTheme}
@@ -307,13 +331,11 @@ export const Navbar: React.FC = () => {
                 {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-stone-600" />}
               </button>
 
-              {/* Notification Bell with Dropdown (Hover on Desktop, Tap on Mobile) */}
+              {/* Desktop Notification Bell with Dropdown */}
               <div 
                 ref={notifDropdownRef} 
                 className="relative"
-                onMouseEnter={() => {
-                  if (window.innerWidth >= 768) setNotifDropdownOpen(true);
-                }}
+                onMouseEnter={() => setNotifDropdownOpen(true)}
               >
                 <button
                   type="button"
@@ -333,9 +355,7 @@ export const Navbar: React.FC = () => {
                 {/* Dropdown Menu */}
                 {notifDropdownOpen && (
                   <div 
-                    onMouseLeave={() => {
-                      if (window.innerWidth >= 768) setNotifDropdownOpen(false);
-                    }}
+                    onMouseLeave={() => setNotifDropdownOpen(false)}
                     className="absolute right-0 sm:right-auto sm:-left-36 mt-2 w-80 sm:w-96 bg-white dark:bg-[#15201d] rounded-2xl shadow-2xl border border-stone-200 dark:border-stone-800 py-2 z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-100"
                   >
                     <div className="px-4 py-2.5 border-b border-stone-100 dark:border-stone-800 flex items-center justify-between">
@@ -415,19 +435,19 @@ export const Navbar: React.FC = () => {
                 )}
               </div>
 
-              {/* Cart Button */}
+              {/* Desktop Cart Button */}
               <Link
                 to="/keranjang"
                 className="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-full bg-emerald-800 dark:bg-emerald-700 text-white hover:bg-emerald-900 dark:hover:bg-emerald-600 transition-colors text-xs sm:text-sm font-semibold shadow-sm"
               >
                 <ShoppingBag className="w-4 h-4" />
-                <span className="hidden sm:inline">Keranjang</span>
+                <span>Keranjang</span>
                 <span className="bg-emerald-700 dark:bg-emerald-800 text-white text-xs px-2 py-0.5 rounded-full font-bold">
                   {itemCount}
                 </span>
               </Link>
 
-              {/* User Dropdown / Login */}
+              {/* Desktop User Dropdown / Login */}
               {isAuthenticated && currentUser ? (
                 <div className="relative">
                   <button
@@ -438,7 +458,7 @@ export const Navbar: React.FC = () => {
                     <div className="w-6 h-6 rounded-full bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300 flex items-center justify-center font-bold text-xs">
                       {currentUser.name.charAt(0)}
                     </div>
-                    <span className="hidden md:inline font-medium max-w-[100px] truncate">
+                    <span className="font-medium max-w-[100px] truncate">
                       {currentUser.name.split(' ')[0]}
                     </span>
                     <ChevronDown className="w-3.5 h-3.5 text-stone-400" />
@@ -509,13 +529,11 @@ export const Navbar: React.FC = () => {
                         </div>
                         <button
                           type="button"
-                          onClick={() => {
-                            quickSwitchUser(currentUser.role === 'admin' ? 'customer' : 'admin');
-                            setUserDropdownOpen(false);
-                          }}
-                          className="w-full text-left px-3.5 py-1.5 text-stone-600 dark:text-stone-400 hover:bg-stone-50 dark:hover:bg-stone-800"
+                          onClick={() => handleSwitchShowcaseRole(currentUser.role === 'admin' ? 'customer' : 'admin')}
+                          className="w-full text-left px-3.5 py-1.5 text-stone-600 dark:text-stone-400 hover:bg-stone-50 dark:hover:bg-stone-800 flex items-center justify-between"
                         >
-                          Beralih ke peran {currentUser.role === 'admin' ? 'Pembeli' : 'Admin'}
+                          <span>Beralih ke {currentUser.role === 'admin' ? 'Pembeli' : 'Admin'}</span>
+                          <span className="text-[10px] bg-stone-100 dark:bg-stone-800 px-1.5 py-0.5 rounded text-stone-500">Auto-Buka</span>
                         </button>
                         <button
                           type="button"
@@ -541,11 +559,63 @@ export const Navbar: React.FC = () => {
                 </Link>
               )}
 
-              {/* Mobile Hamburger Button */}
+            </div>
+
+            {/* 4B. MOBILE RIGHT CONTROLS (Only Cart, Profile/Account, Hamburger Menu) */}
+            <div className="flex md:hidden items-center gap-1.5 shrink-0">
+              
+              {/* Mobile Cart Button */}
+              <Link
+                to="/keranjang"
+                className="relative p-2 rounded-full text-stone-700 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors"
+                aria-label="Keranjang Belanja"
+              >
+                <ShoppingBag className="w-5 h-5 text-emerald-800 dark:text-emerald-400" />
+                {itemCount > 0 && (
+                  <span className="absolute top-0.5 right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-emerald-700 dark:bg-emerald-600 text-white text-[10px] font-bold flex items-center justify-center">
+                    {itemCount}
+                  </span>
+                )}
+              </Link>
+
+              {/* Mobile Account / Profile Button */}
               <button
                 type="button"
-                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className="lg:hidden p-2 text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 rounded-lg transition-colors"
+                onClick={() => {
+                  setMobileAccountOpen(!mobileAccountOpen);
+                  setMobileMenuOpen(false);
+                }}
+                className={`p-1.5 rounded-full border transition-colors relative ${
+                  mobileAccountOpen
+                    ? 'border-emerald-600 bg-emerald-50 dark:bg-emerald-950/60'
+                    : 'border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-200'
+                }`}
+                aria-label="Menu Akun Pengguna"
+              >
+                {isAuthenticated && currentUser ? (
+                  <div className="w-6 h-6 rounded-full bg-emerald-100 dark:bg-emerald-900/70 text-emerald-800 dark:text-emerald-300 flex items-center justify-center font-bold text-xs">
+                    {currentUser.name.charAt(0)}
+                  </div>
+                ) : (
+                  <UserIcon className="w-4 h-4 text-stone-600 dark:text-stone-300" />
+                )}
+                {unreadCount > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 bg-red-500 rounded-full ring-2 ring-white dark:ring-stone-900" />
+                )}
+              </button>
+
+              {/* Mobile Hamburger Menu Button */}
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(!mobileMenuOpen);
+                  setMobileAccountOpen(false);
+                }}
+                className={`p-2 rounded-lg transition-colors ${
+                  mobileMenuOpen
+                    ? 'bg-stone-100 dark:bg-stone-800 text-emerald-700'
+                    : 'text-stone-700 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800'
+                }`}
                 aria-label="Toggle mobile menu"
               >
                 {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -555,7 +625,7 @@ export const Navbar: React.FC = () => {
 
           </div>
 
-          {/* Mobile Search Bar & Dropdown */}
+          {/* 5. DEDICATED MOBILE SEARCH ROW (Full Width, No Horizontal Squeeze) */}
           <div ref={mobileSearchRef} className="mt-2.5 md:hidden relative">
             <form onSubmit={handleSearchSubmit} className="relative">
               <input
@@ -641,15 +711,18 @@ export const Navbar: React.FC = () => {
           </div>
         </div>
 
-        {/* Mobile Navigation Drawer */}
+        {/* 6. MOBILE NAVIGATION DRAWER (Store Links) */}
         {mobileMenuOpen && (
-          <div className="lg:hidden border-t border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 px-4 pt-2 pb-6 space-y-1">
+          <div className="md:hidden border-t border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 px-4 pt-2 pb-5 space-y-1 animate-in slide-in-from-top-2 duration-150">
+            <div className="px-3 py-1.5 text-[11px] font-bold text-stone-400 uppercase tracking-wider">
+              Menu Belanja
+            </div>
             {navLinks.map((link) => (
               <Link
                 key={link.path}
                 to={link.path}
                 onClick={() => setMobileMenuOpen(false)}
-                className={`block px-3 py-2 rounded-lg text-sm font-medium ${
+                className={`block px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
                   isActive(link.path)
                     ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 font-semibold'
                     : 'text-stone-700 dark:text-stone-200 hover:bg-stone-50 dark:hover:bg-stone-800'
@@ -658,76 +731,195 @@ export const Navbar: React.FC = () => {
                 {link.label}
               </Link>
             ))}
-            
-            <div className="pt-3 border-t border-stone-100 dark:border-stone-800 flex flex-col gap-2">
+
+            <div className="pt-2 border-t border-stone-100 dark:border-stone-800">
               <Link
-                to="/notifikasi"
+                to="/keranjang"
                 onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center justify-between px-3 py-2 text-sm text-stone-700 dark:text-stone-200"
+                className="flex items-center justify-between px-3 py-2.5 text-sm font-semibold text-emerald-800 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 rounded-xl"
               >
                 <div className="flex items-center gap-2">
-                  <Bell className="w-4 h-4 text-emerald-600" />
-                  <span>Notifikasi</span>
+                  <ShoppingBag className="w-4 h-4 text-emerald-600" />
+                  <span>Lihat Keranjang Belanja</span>
                 </div>
-                {unreadCount > 0 && (
-                  <span className="px-2 py-0.5 rounded-full bg-red-500 text-white text-xs font-bold">
-                    {unreadCount}
+                <span className="px-2 py-0.5 rounded-full bg-emerald-700 text-white text-xs font-bold">
+                  {itemCount} item
+                </span>
+              </Link>
+            </div>
+          </div>
+        )}
+
+        {/* 7. MOBILE ACCOUNT MENU DRAWER (Profile, Notifications, Theme Toggle, Showcase Role Switcher) */}
+        {mobileAccountOpen && (
+          <div 
+            ref={mobileAccountRef}
+            className="md:hidden border-t border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 px-4 pt-3 pb-6 space-y-3 animate-in slide-in-from-top-2 duration-150 shadow-xl"
+          >
+            {/* User Info Header or Guest Box */}
+            {isAuthenticated && currentUser ? (
+              <div className="p-3 bg-stone-50 dark:bg-stone-800/60 rounded-2xl border border-stone-100 dark:border-stone-800 flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300 flex items-center justify-center font-bold text-sm shrink-0">
+                  {currentUser.name.charAt(0)}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="font-bold text-sm text-stone-900 dark:text-stone-100 truncate">
+                    {currentUser.name}
+                  </p>
+                  <p className="text-xs text-stone-500 dark:text-stone-400 truncate">
+                    {currentUser.email}
+                  </p>
+                  <span className="inline-block mt-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                    {currentUser.role === 'admin' ? '🛡️ Administrator Toko' : '🛒 Pelanggan WarungPojok'}
                   </span>
-                )}
+                </div>
+              </div>
+            ) : (
+              <div className="p-3.5 bg-emerald-50/70 dark:bg-emerald-950/40 rounded-2xl border border-emerald-200 dark:border-emerald-800 space-y-2">
+                <p className="text-xs font-bold text-emerald-900 dark:text-emerald-200">
+                  Selamat Datang di WarungPojok!
+                </p>
+                <p className="text-[11px] text-stone-600 dark:text-stone-400">
+                  Masuk untuk melihat riwayat pesanan, alamat tersimpan, dan notifikasi belanja.
+                </p>
+                <div className="flex items-center gap-2 pt-1">
+                  <Link
+                    to="/masuk"
+                    onClick={() => setMobileAccountOpen(false)}
+                    className="flex-1 py-2 text-center text-xs font-bold bg-emerald-700 text-white rounded-xl shadow-xs"
+                  >
+                    Masuk Akun
+                  </Link>
+                  <Link
+                    to="/daftar"
+                    onClick={() => setMobileAccountOpen(false)}
+                    className="flex-1 py-2 text-center text-xs font-bold bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-stone-800 dark:text-stone-200 rounded-xl"
+                  >
+                    Daftar Baru
+                  </Link>
+                </div>
+              </div>
+            )}
+
+            {/* Account Links */}
+            <div className="space-y-1">
+              <Link
+                to="/akun/profil"
+                onClick={() => setMobileAccountOpen(false)}
+                className="flex items-center gap-3 px-3 py-2.5 text-sm text-stone-700 dark:text-stone-200 hover:bg-stone-50 dark:hover:bg-stone-800 rounded-xl"
+              >
+                <UserIcon className="w-4 h-4 text-emerald-600" />
+                <span className="font-medium">Profil Saya</span>
               </Link>
 
               <Link
                 to="/akun/pesanan"
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center gap-2 px-3 py-2 text-sm text-stone-700 dark:text-stone-200"
+                onClick={() => setMobileAccountOpen(false)}
+                className="flex items-center justify-between px-3 py-2.5 text-sm text-stone-700 dark:text-stone-200 hover:bg-stone-50 dark:hover:bg-stone-800 rounded-xl"
               >
-                <PackageCheck className="w-4 h-4 text-emerald-600" />
-                <span>Riwayat Pesanan</span>
-              </Link>
-
-              <Link
-                to="/akun/profil"
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center gap-2 px-3 py-2 text-sm text-stone-700 dark:text-stone-200"
-              >
-                <UserIcon className="w-4 h-4 text-emerald-600" />
-                <span>Profil Saya</span>
+                <div className="flex items-center gap-3">
+                  <PackageCheck className="w-4 h-4 text-emerald-600" />
+                  <span className="font-medium">Riwayat Pemesanan</span>
+                </div>
+                <ArrowRight className="w-3.5 h-3.5 text-stone-400" />
               </Link>
 
               <Link
                 to="/akun/alamat"
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center gap-2 px-3 py-2 text-sm text-stone-700 dark:text-stone-200"
+                onClick={() => setMobileAccountOpen(false)}
+                className="flex items-center gap-3 px-3 py-2.5 text-sm text-stone-700 dark:text-stone-200 hover:bg-stone-50 dark:hover:bg-stone-800 rounded-xl"
               >
                 <MapPin className="w-4 h-4 text-emerald-600" />
-                <span>Alamat Tersimpan</span>
+                <span className="font-medium">Alamat Tersimpan</span>
+              </Link>
+
+              <Link
+                to="/notifikasi"
+                onClick={() => setMobileAccountOpen(false)}
+                className="flex items-center justify-between px-3 py-2.5 text-sm text-stone-700 dark:text-stone-200 hover:bg-stone-50 dark:hover:bg-stone-800 rounded-xl"
+              >
+                <div className="flex items-center gap-3">
+                  <Bell className="w-4 h-4 text-emerald-600" />
+                  <span className="font-medium">Notifikasi</span>
+                </div>
+                {unreadCount > 0 && (
+                  <span className="px-2 py-0.5 rounded-full bg-red-500 text-white text-xs font-bold">
+                    {unreadCount} baru
+                  </span>
+                )}
               </Link>
 
               {isAdmin && (
                 <Link
                   to="/admin"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center gap-2 px-3 py-2 text-sm font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 rounded-lg"
+                  onClick={() => setMobileAccountOpen(false)}
+                  className="flex items-center justify-between px-3 py-2.5 text-sm font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 rounded-xl mt-1"
                 >
-                  <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                  <span>Panel Admin Toko</span>
+                  <div className="flex items-center gap-3">
+                    <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                    <span>Dashboard Admin Toko</span>
+                  </div>
+                  <ArrowRight className="w-3.5 h-3.5 text-emerald-600" />
                 </Link>
               )}
+            </div>
 
-              {isAuthenticated && (
+            {/* Dark Mode Toggle on Mobile */}
+            <div className="pt-2 border-t border-stone-100 dark:border-stone-800">
+              <button
+                type="button"
+                onClick={toggleTheme}
+                className="w-full flex items-center justify-between px-3 py-2.5 text-sm rounded-xl hover:bg-stone-50 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-200 transition-colors"
+              >
+                <div className="flex items-center gap-3">
+                  {theme === 'dark' ? (
+                    <Sun className="w-4 h-4 text-amber-400" />
+                  ) : (
+                    <Moon className="w-4 h-4 text-stone-600" />
+                  )}
+                  <span className="font-medium">
+                    {theme === 'dark' ? 'Mode Terang' : 'Mode Gelap'}
+                  </span>
+                </div>
+                <span className="text-xs px-2.5 py-0.5 rounded-full bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 font-semibold border border-stone-200 dark:border-stone-700">
+                  {theme === 'dark' ? 'Aktif: Gelap' : 'Aktif: Terang'}
+                </span>
+              </button>
+            </div>
+
+            {/* Showcase PKL Role Switcher */}
+            <div className="pt-2 border-t border-stone-100 dark:border-stone-800">
+              <div className="px-3 py-1 text-[11px] font-bold text-stone-400 uppercase tracking-wider">
+                Uji Showcase PKL
+              </div>
+              <button
+                type="button"
+                onClick={() => handleSwitchShowcaseRole(currentUser?.role === 'admin' ? 'customer' : 'admin')}
+                className="w-full flex items-center justify-between px-3 py-2 text-xs font-semibold text-stone-700 dark:text-stone-300 bg-stone-100/80 dark:bg-stone-800/80 hover:bg-stone-200 dark:hover:bg-stone-700/80 rounded-xl mt-1 transition-colors"
+              >
+                <span>Beralih ke peran {currentUser?.role === 'admin' ? 'Pembeli' : 'Admin'}</span>
+                <span className="text-[10px] bg-emerald-700 text-white px-2 py-0.5 rounded-md">
+                  Langsung Buka
+                </span>
+              </button>
+            </div>
+
+            {/* Logout button */}
+            {isAuthenticated && (
+              <div className="pt-2 border-t border-stone-100 dark:border-stone-800">
                 <button
                   type="button"
                   onClick={() => {
-                    setMobileMenuOpen(false);
+                    setMobileAccountOpen(false);
                     setShowLogoutDialog(true);
                   }}
-                  className="flex items-center gap-2 px-3 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-lg font-semibold"
+                  className="w-full flex items-center gap-3 px-3 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-xl font-semibold"
                 >
                   <LogOut className="w-4 h-4" />
-                  <span>Keluar</span>
+                  <span>Keluar dari Akun</span>
                 </button>
-              )}
-            </div>
+              </div>
+            )}
           </div>
         )}
 

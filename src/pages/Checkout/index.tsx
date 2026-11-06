@@ -25,19 +25,36 @@ import { FulfillmentType, PaymentMethod, OrderItem, SavedAddress } from '../../t
 
 export const CheckoutPage: React.FC = () => {
   const navigate = useNavigate();
-  const { items, subtotal, discountTotal = 0, deliveryFee, packagingFee, grandTotal, couponCode, clearCart } = useCart() as any;
-  const { currentUser, isAuthenticated } = useAuth();
+  const cart = useCart();
+  const items = cart?.items || [];
+  const subtotal = cart?.subtotal || 0;
+  const discountTotal = cart?.couponDiscount || cart?.savingsTotal || 0;
+  const deliveryFee = cart?.deliveryFee ?? 0;
+  const packagingFee = cart?.packagingFee ?? 0;
+  const couponCode = cart?.couponCode || '';
+  const clearCart = cart?.clearCart || (() => {});
+  const { currentUser } = useAuth();
   const settings = storeService.getSettings();
 
   const userId = currentUser?.uid || 'usr-customer-nadila';
-  const savedAddresses = addressService.getAddresses(userId);
+  const savedAddresses = addressService.getAddresses(userId) || [];
   const defaultAddr = addressService.getDefaultAddress(userId);
 
-  const initialAddress = defaultAddr
-    ? `${defaultAddr.streetDetails}, Kel. ${defaultAddr.subdistrict}, Kec. ${defaultAddr.district}, ${defaultAddr.city} ${defaultAddr.postalCode}`
-    : 'Jl. Kemuning Raya No. 14, RT 03/RW 05, Tebet Barat, Jakarta Selatan 12810';
+  const formatAddressString = (addr?: SavedAddress): string => {
+    if (!addr) return 'Jl. Kemuning Raya No. 14, RT 03/RW 05, Tebet Barat, Jakarta Selatan 12810';
+    const parts = [
+      addr.streetDetails,
+      addr.subdistrict ? `Kel. ${addr.subdistrict}` : '',
+      addr.district ? `Kec. ${addr.district}` : '',
+      addr.city,
+      addr.postalCode,
+    ].filter(Boolean);
+    return parts.join(', ');
+  };
 
-  // Form State
+  const initialAddress = formatAddressString(defaultAddr);
+
+  // Form State - ALL HOOKS MUST BE DECLARED UNCONDITIONALLY AT THE TOP!
   const [name, setName] = useState(defaultAddr?.recipientName || currentUser?.name || 'Nadila Safitri');
   const [email, setEmail] = useState(currentUser?.email || 'nadila.safitri@gmail.com');
   const [phone, setPhone] = useState(defaultAddr?.phone || currentUser?.phone || '0812-3456-7890');
@@ -48,8 +65,19 @@ export const CheckoutPage: React.FC = () => {
   const [agreedDemo, setAgreedDemo] = useState(true);
   const [errorMessage, setErrorMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [paymentCategory, setPaymentCategory] = useState<'qris' | 'cod' | 'bank_transfer'>('qris');
+  const [selectedBank, setSelectedBank] = useState<string>('bca');
 
-  // If cart is empty
+  const BANK_LIST = [
+    { id: 'bca', name: 'BCA (Bank Central Asia)', prefix: '88090' },
+    { id: 'mandiri', name: 'Mandiri (Livin by Mandiri)', prefix: '89012' },
+    { id: 'bri', name: 'BRI (BRIVA / BRImo)', prefix: '88201' },
+    { id: 'bni', name: 'BNI (Bank Negara Indonesia)', prefix: '88102' },
+    { id: 'btn', name: 'BTN (Bank Tabungan Negara)', prefix: '88501' },
+    { id: 'bsi', name: 'BSI (Bank Syariah Indonesia)', prefix: '88701' },
+  ];
+
+  // If cart is empty - now evaluated AFTER all hook declarations!
   if (items.length === 0) {
     return (
       <div className="py-20 text-center max-w-md mx-auto space-y-4 px-4">
@@ -75,19 +103,6 @@ export const CheckoutPage: React.FC = () => {
 
   const effectiveDeliveryFee = fulfillmentType === 'pickup' ? 0 : deliveryFee;
   const finalGrandTotal = Math.max(0, subtotal - (discountTotal || 0) + effectiveDeliveryFee + packagingFee);
-
-  // 3 Streamlined Payment Categories
-  const [paymentCategory, setPaymentCategory] = useState<'qris' | 'cod' | 'bank_transfer'>('qris');
-  const [selectedBank, setSelectedBank] = useState<string>('bca');
-
-  const BANK_LIST = [
-    { id: 'bca', name: 'BCA (Bank Central Asia)', prefix: '88090' },
-    { id: 'mandiri', name: 'Mandiri (Livin by Mandiri)', prefix: '89012' },
-    { id: 'bri', name: 'BRI (BRIVA / BRImo)', prefix: '88201' },
-    { id: 'bni', name: 'BNI (Bank Negara Indonesia)', prefix: '88102' },
-    { id: 'btn', name: 'BTN (Bank Tabungan Negara)', prefix: '88501' },
-    { id: 'bsi', name: 'BSI (Bank Syariah Indonesia)', prefix: '88701' },
-  ];
 
   const handleCheckoutSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -122,22 +137,24 @@ export const CheckoutPage: React.FC = () => {
         ? 'cod_simulated' 
         : 'bank_transfer_simulated';
 
-    // Build order items snapshots
+    // Build order items snapshots safely
     const orderItems: OrderItem[] = items.map((item: any) => {
       const liveProduct = storeService.getProductById(item.productId);
+      const price = item.optionSnapshot?.price || 0;
+      const qty = item.quantity || 1;
       return {
         productId: item.productId,
-        productNameSnapshot: item.productSnapshot.name,
-        productSlugSnapshot: item.productSnapshot.slug,
-        imageUrlSnapshot: item.productSnapshot.imageUrl,
+        productNameSnapshot: item.productSnapshot?.name || 'Produk Sembako',
+        productSlugSnapshot: item.productSnapshot?.slug || item.productId,
+        imageUrlSnapshot: item.productSnapshot?.imageUrl || '',
         optionId: item.optionId,
-        optionLabelSnapshot: item.optionSnapshot.label,
-        baseQty: item.optionSnapshot.baseQty,
-        quantity: item.quantity,
-        unitPriceSnapshot: item.optionSnapshot.price,
+        optionLabelSnapshot: item.optionSnapshot?.label || 'Satuan',
+        baseQty: item.optionSnapshot?.baseQty || 1,
+        quantity: qty,
+        unitPriceSnapshot: price,
         costPerBaseUnitSnapshot: liveProduct?.costPerBaseUnit || 5000,
-        lineTotal: item.optionSnapshot.price * item.quantity,
-        customNote: item.customNote,
+        lineTotal: price * qty,
+        customNote: item.customNote || undefined,
       };
     });
 
@@ -357,14 +374,12 @@ export const CheckoutPage: React.FC = () => {
                         const isChosen = selectedAddressId === addr.id;
                         return (
                           <div
-                            key={addr.id}
+                            key={addr.id || `addr-${addr.recipientName}-${addr.phone}`}
                             onClick={() => {
                               setSelectedAddressId(addr.id);
-                              setName(addr.recipientName);
-                              setPhone(addr.phone);
-                              setDeliveryAddress(
-                                `${addr.streetDetails}, Kel. ${addr.subdistrict}, Kec. ${addr.district}, ${addr.city} ${addr.postalCode}`
-                              );
+                              setName(addr.recipientName || '');
+                              setPhone(addr.phone || '');
+                              setDeliveryAddress(formatAddressString(addr));
                             }}
                             className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer relative ${
                               isChosen
@@ -663,7 +678,9 @@ export const CheckoutPage: React.FC = () => {
                     {/* Dynamic Demo Virtual Account Preview */}
                     {(() => {
                       const curBank = BANK_LIST.find((b) => b.id === selectedBank) || BANK_LIST[0];
-                      const demoVa = `${curBank.prefix}${phone.replace(/[^0-9]/g, '').slice(-7) || '1234567'}`;
+                      const cleanPhone = (phone || '').replace(/[^0-9]/g, '');
+                      const phoneSuffix = cleanPhone.length >= 7 ? cleanPhone.slice(-7) : cleanPhone.padEnd(7, '0') || '1234567';
+                      const demoVa = `${curBank.prefix}${phoneSuffix}`;
                       return (
                         <div className="p-3 rounded-xl bg-stone-100/90 dark:bg-stone-800/80 border border-stone-200 dark:border-stone-700 text-xs space-y-1">
                           <div className="flex justify-between items-center text-[11px] text-stone-500">
@@ -720,26 +737,36 @@ export const CheckoutPage: React.FC = () => {
 
             {/* Item List Preview */}
             <div className="max-h-60 overflow-y-auto divide-y divide-stone-100 dark:divide-stone-800 pr-1">
-              {items.map((item: any) => (
-                <div key={item.id} className="py-2.5 flex items-center gap-3 text-xs">
-                  <img
-                    src={item.productSnapshot.imageUrl}
-                    alt={item.productSnapshot.name}
-                    className="w-10 h-10 object-cover rounded-lg bg-stone-100 shrink-0"
-                  />
-                  <div className="flex-1 min-w-0">
-                    <p className="font-semibold text-stone-900 dark:text-stone-100 truncate">
-                      {item.productSnapshot.name}
-                    </p>
-                    <p className="text-[11px] text-stone-500 dark:text-stone-400">
-                      {item.optionSnapshot.label} × {item.quantity}
-                    </p>
+              {items.map((item: any) => {
+                const itemKey = `${item.productId}-${item.optionId}`;
+                const price = item.optionSnapshot?.price || 0;
+                const qty = item.quantity || 1;
+                const lineTotal = price * qty;
+                const imageUrl = item.productSnapshot?.imageUrl || '';
+                const productName = item.productSnapshot?.name || 'Produk Sembako';
+                const optionLabel = item.optionSnapshot?.label || 'Satuan';
+
+                return (
+                  <div key={itemKey} className="py-2.5 flex items-center gap-3 text-xs">
+                    <img
+                      src={imageUrl}
+                      alt={productName}
+                      className="w-10 h-10 object-cover rounded-lg bg-stone-100 shrink-0"
+                    />
+                    <div className="flex-1 min-w-0">
+                      <p className="font-semibold text-stone-900 dark:text-stone-100 truncate">
+                        {productName}
+                      </p>
+                      <p className="text-[11px] text-stone-500 dark:text-stone-400">
+                        {optionLabel} × {qty}
+                      </p>
+                    </div>
+                    <span className="font-bold text-stone-900 dark:text-stone-100 shrink-0 tabular-nums">
+                      {formatRupiah(lineTotal)}
+                    </span>
                   </div>
-                  <span className="font-bold text-stone-900 dark:text-stone-100 shrink-0 tabular-nums">
-                    {formatRupiah(item.optionSnapshot.price * item.quantity)}
-                  </span>
-                </div>
-              ))}
+                );
+              })}
             </div>
 
             {/* Calculations Breakdown */}

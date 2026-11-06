@@ -40,67 +40,80 @@ export const HomePage: React.FC = () => {
   return (
     <div className="space-y-12 sm:space-y-16 pb-12">
       
-      {/* 1. HERO SECTION (2-Column Desktop Layout as in Screenshot) */}
-      <section className="pt-4 sm:pt-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+      {/* 1. HERO SECTION (Enclosed Rounded Card with Soft Mint Organic Gradient as in Screenshot) */}
+      <section className="pt-2 sm:pt-4">
+        <div className="relative overflow-hidden rounded-3xl sm:rounded-[36px] bg-gradient-to-br from-[#eaf6ef] via-[#f2faf5] to-[#ebf7f0] dark:from-[#0d1f1a] dark:via-[#132a23] dark:to-[#0f1d19] border border-emerald-200/60 dark:border-emerald-800/50 p-6 sm:p-8 lg:p-10 shadow-xs">
           
-          {/* Left Column: Headline & Value Statement */}
-          <div className="lg:col-span-7 space-y-6">
+          {/* Subtle decorative background ambient glow */}
+          <div className="absolute top-0 right-0 w-80 h-80 bg-emerald-200/30 dark:bg-emerald-600/10 rounded-full blur-3xl pointer-events-none -mr-16 -mt-16" />
+          <div className="absolute bottom-0 left-1/3 w-64 h-64 bg-emerald-100/40 dark:bg-emerald-800/10 rounded-full blur-2xl pointer-events-none -mb-16" />
+
+          <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
             
-            {/* Kicker Tag */}
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-100/70 dark:bg-emerald-950/60 border border-emerald-300/50 dark:border-emerald-800/80 text-emerald-800 dark:text-emerald-300 text-xs font-bold tracking-tight">
-              <span className="w-2 h-2 rounded-full bg-emerald-600" />
-              <span>TOKO SEMBAKO TETANGGA FAVORIT</span>
+            {/* Left Column: Headline & Value Statement */}
+            <div className="lg:col-span-7 space-y-5">
+              
+              {/* Kicker Tag */}
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-100/80 dark:bg-emerald-950/70 border border-emerald-200 dark:border-emerald-800/80 text-emerald-800 dark:text-emerald-300 text-xs font-bold tracking-tight">
+                <span className="w-2 h-2 rounded-full bg-emerald-600" />
+                <span>TOKO SEMBAKO TETANGGA FAVORIT</span>
+              </div>
+
+              {/* Main Headline with decorative wave */}
+              <div>
+                <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-stone-900 dark:text-stone-100 tracking-tight leading-[1.15]">
+                  Sembako Lengkap, <br />
+                  <span className="text-emerald-800 dark:text-emerald-400">Harga Bersahabat</span>
+                </h1>
+                {/* Soft decorative wavy underline from screenshot */}
+                <svg className="w-44 sm:w-52 h-2.5 sm:h-3 text-emerald-600/50 dark:text-emerald-400/50 mt-1" viewBox="0 0 200 12" fill="none">
+                  <path d="M2 8C20 3 30 11 50 6C70 1 80 11 100 6C120 1 130 11 150 6C170 1 180 11 198 6" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+                </svg>
+              </div>
+
+              {/* Subtitle */}
+              <p className="text-stone-600 dark:text-stone-300 text-sm sm:text-base leading-relaxed max-w-xl">
+                Belanja kebutuhan dapur dan rumah tangga tanpa repot keluar rumah. Kualitas terjamin, timbangan pas, diantar sampai depan pintu oleh kurir tetangga sendiri.
+              </p>
+
+              {/* Action Buttons */}
+              <div className="flex flex-wrap items-center gap-3 pt-2">
+                <Link
+                  to="/produk"
+                  className="px-6 py-3 rounded-full bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-sm flex items-center gap-2 shadow-sm transition-colors"
+                >
+                  <span>Belanja Sekarang</span>
+                  <ArrowDown className="w-4 h-4" />
+                </Link>
+                <Link
+                  to="/promo"
+                  className="px-5 py-3 rounded-full bg-white dark:bg-stone-800 hover:bg-stone-50 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 border border-stone-200 dark:border-stone-700 font-semibold text-sm flex items-center gap-2 shadow-xs transition-colors"
+                >
+                  <Tag className="w-4 h-4 text-amber-500" />
+                  <span>Lihat Promo Hari Ini</span>
+                </Link>
+              </div>
+
+              {/* Quick Guarantees */}
+              <div className="flex flex-wrap items-center gap-6 pt-2 text-xs text-stone-600 dark:text-stone-400">
+                <div className="flex items-center gap-2">
+                  <Scale className="w-4 h-4 text-emerald-600" />
+                  <span>Timbangan Dijamin Pas</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <CreditCard className="w-4 h-4 text-emerald-600" />
+                  <span>Bisa Bayar di Tempat (COD)</span>
+                </div>
+              </div>
+
             </div>
 
-            {/* Main Headline */}
-            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-stone-900 dark:text-stone-100 tracking-tight leading-[1.15]">
-              Sembako Lengkap, <br />
-              <span className="text-emerald-700 dark:text-emerald-400">Harga Bersahabat</span>
-            </h1>
-
-            {/* Subtitle */}
-            <p className="text-stone-600 dark:text-stone-300 text-sm sm:text-base leading-relaxed max-w-xl">
-              Belanja kebutuhan dapur dan rumah tangga tanpa repot keluar rumah. Kualitas terjamin, timbangan pas, diantar sampai depan pintu oleh kurir tetangga sendiri.
-            </p>
-
-            {/* Action Buttons */}
-            <div className="flex flex-wrap items-center gap-3 pt-2">
-              <Link
-                to="/produk"
-                className="px-6 py-3 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm flex items-center gap-2 shadow-sm transition-colors"
-              >
-                <span>Belanja Sekarang</span>
-                <ArrowDown className="w-4 h-4" />
-              </Link>
-              <Link
-                to="/promo"
-                className="px-5 py-3 rounded-full bg-white dark:bg-stone-800 hover:bg-stone-50 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 border border-stone-200 dark:border-stone-700 font-semibold text-sm flex items-center gap-2 shadow-xs transition-colors"
-              >
-                <Tag className="w-4 h-4 text-amber-500" />
-                <span>Lihat Promo Hari Ini</span>
-              </Link>
-            </div>
-
-            {/* Quick Guarantees */}
-            <div className="flex flex-wrap items-center gap-6 pt-3 text-xs text-stone-600 dark:text-stone-400">
-              <div className="flex items-center gap-2">
-                <Scale className="w-4 h-4 text-emerald-600" />
-                <span>Timbangan Dijamin Pas</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <CreditCard className="w-4 h-4 text-emerald-600" />
-                <span>Bisa Bayar di Tempat (COD / Simulasi)</span>
-              </div>
+            {/* Right Column: Info Harga Hari Ini Card */}
+            <div className="lg:col-span-5 w-full">
+              <PriceInfoCard priceHistories={priceHistories} />
             </div>
 
           </div>
-
-          {/* Right Column: Info Harga Hari Ini Card */}
-          <div className="lg:col-span-5">
-            <PriceInfoCard priceHistories={priceHistories} />
-          </div>
-
         </div>
       </section>
 
