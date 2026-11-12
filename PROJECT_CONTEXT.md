@@ -48,3 +48,25 @@
 - **Pembeli**: Login/Register via Firebase Email/Password untuk checkout dan melihat riwayat pesanan.
 - **Admin**: Akses panel operasional toko. Role admin tidak boleh dipilih di form registrasi publik. Hanya ditetapkan melalui mekanisme tepercaya.
 - **Keamanan**: Aturan otorisasi ditegakkan di backend dan Firestore Security Rules.
+
+## 7. Status Implementasi Firebase Migration
+- **Phase 2.8**: Firebase Emulator Security Testing — Selesai (25/25 test cases passed).
+- **Phase 3.1**: Firebase Integration Alignment — Selesai.
+- **Phase 3.2**: Firebase Authentication Migration — Selesai (12/12 test cases passed).
+- **Phase 3.2.1**: Authentication Integrity Audit — Selesai.
+- **Phase 3.3**: Firestore Product Catalog & Category Migration — Selesai (15/15 test cases passed).
+- **Phase 3.4**: Firestore Cart Migration & Security — Selesai (25/25 test cases passed).
+- **Phase 3.5**: Firestore Order Creation & Customer Order Lifecycle — Selesai (35/35 test cases passed).
+- **Phase 3.5.1**: Targeted Order Integrity Audit & Correction — Selesai (46/46 test cases passed).
+  - Validasi integer kuantitas ketat, pemisahan quantity dan baseQty pecahan, persistensi idempotency sessionStorage, pencegahan manipulasi harga via SDK.
+- **Phase 3.6**: Admin Order Verification & Transaction Integrity Review — Selesai (40/40 test cases passed).
+- **Phase 3.6.1**: Security Boundary & Verification Consistency Audit — Selesai (30/30 test cases passed).
+  - Penghapusan seluruh celah pola registrasi admin: `allow create` mengunci `role: 'customer'` secara mutlak tanpa pengecualian. Akun admin utama (`admin@warungpojok.test`) di-bootstrap secara aman dan dilindungi dari pembersihan test.
+  - Penegakan integritas `verifiedBy == request.auth.uid` dan server timestamp `verifiedAt` pada `firestore.rules`.
+  - Pembuktian batas arsitektur direct SDK write admin: UI/layanan memblokir pesanan INVALID/UNVERIFIABLE, keterbatasan client-side trust boundary didokumentasikan secara jujur tanpa klaim server-authoritative palsu.
+  - Implementasi Firestore `runTransaction` pada `verifyOrder` untuk memastikan *verification freshness* (re-read data produk live) dan proteksi *race condition* (concurrency protection).
+  - Validasi biaya pengantaran dan kemasan dengan dukungan status fail-closed `UNVERIFIABLE`.
+  - Strict Stop Boundary terbukti aman: `onHandQtyBase` dan `reservedQtyBase` 100% tidak berubah, 0 dokumen di `/stock_movements`, dan 0 ledger `sale_commit`.
+
+
+

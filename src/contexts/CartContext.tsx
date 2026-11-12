@@ -1,14 +1,16 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
 import { CartItem, Product, SaleOption } from '../types';
+import { useAuth } from './AuthContext';
+import { firebaseCartService, FirestoreCartDoc, firebaseProductService } from '../services/firebase';
 import { storeService } from '../services/storeService';
 
 interface CartContextType {
   items: CartItem[];
-  addToCart: (product: Product, option: SaleOption, quantity?: number, customNote?: string) => void;
-  updateQuantity: (productId: string, optionId: string, quantity: number) => void;
-  updateNote: (productId: string, optionId: string, customNote: string) => void;
-  removeItem: (productId: string, optionId: string) => void;
-  clearCart: () => void;
+  addToCart: (product: Product, option: SaleOption, quantity?: number, customNote?: string) => Promise<void> | void;
+  updateQuantity: (productId: string, optionId: string, quantity: number) => Promise<void> | void;
+  updateNote: (productId: string, optionId: string, customNote: string) => Promise<void> | void;
+  removeItem: (productId: string, optionId: string) => Promise<void> | void;
+  clearCart: () => Promise<void> | void;
   itemCount: number;
   subtotal: number;
   originalSubtotal: number;
@@ -21,88 +23,21 @@ interface CartContextType {
   deliveryFee: number;
   packagingFee: number;
   grandTotal: number;
+  isLoading: boolean;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
-const CART_STORAGE_KEY = 'wp_cart_items_v1';
 const COUPON_STORAGE_KEY = 'wp_cart_coupon_v1';
 
 export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [items, setItems] = useState<CartItem[]>(() => {
-    try {
-      const saved = localStorage.getItem(CART_STORAGE_KEY);
-      if (saved) return JSON.parse(saved);
-    } catch {
-      // ignore
-    }
-    // Initial demo items matching the reference cart screenshot!
-    return [
-      {
-        productId: 'prod-kopi-luwak-white',
-        optionId: 'opt-renceng10',
-        quantity: 1,
-        customNote: '',
-        productSnapshot: {
-          id: 'prod-kopi-luwak-white',
-          name: 'Kopi Luwak White Koffie Original Sachet (20g)',
-          slug: 'kopi-luwak-white-koffie-original-sachet',
-          imageUrl: 'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?w=600&auto=format&fit=crop&q=80',
-          brand: 'Luwak White Koffie',
-          baseUnit: { code: 'sachet', label: 'Sachet', precision: 1 },
-        },
-        optionSnapshot: {
-          id: 'opt-renceng10',
-          label: 'Paket: 1 Renceng (10 Sachet)',
-          baseQty: 10,
-          price: 15000,
-          originalPrice: 20000,
-        },
-      },
-      {
-        productId: 'prod-beras-ramos-5kg',
-        optionId: 'opt-karung5kg',
-        quantity: 1,
-        customNote: '',
-        productSnapshot: {
-          id: 'prod-beras-ramos-5kg',
-          name: 'Beras Ramos Setra Pulen 5kg',
-          slug: 'beras-ramos-setra-pulen-5kg',
-          imageUrl: 'https://images.unsplash.com/photo-1586201375761-83865001e31c?w=600&auto=format&fit=crop&q=80',
-          brand: 'Ramos Setra',
-          baseUnit: { code: 'kg', label: 'Kg', precision: 1 },
-        },
-        optionSnapshot: {
-          id: 'opt-karung5kg',
-          label: 'Kemasan Karung Higienis 5kg',
-          baseQty: 5,
-          price: 69500,
-          originalPrice: 76000,
-        },
-      },
-      {
-        productId: 'prod-telur-ayam-ras',
-        optionId: 'opt-1kg',
-        quantity: 1,
-        customNote: 'Pilih yang utuh dan tidak retak ya mamah',
-        productSnapshot: {
-          id: 'prod-telur-ayam-ras',
-          name: 'Telur Ayam Ras Fresh (Pilihan 1 Kg / ±16 butir)',
-          slug: 'telur-ayam-ras-fresh-pilihan',
-          imageUrl: 'https://images.unsplash.com/photo-1506976785307-8732e854ad03?w=600&auto=format&fit=crop&q=80',
-          brand: 'Peternak Lokal',
-          baseUnit: { code: 'gram', label: 'Gram', precision: 1 },
-        },
-        optionSnapshot: {
-          id: 'opt-1kg',
-          label: 'Timbangan Pas & Telur Segar Pilihan (1 Kg)',
-          baseQty: 1000,
-          price: 28000,
-          originalPrice: 29500,
-        },
-      },
-    ];
-  });
+  const { currentUser, isAuthenticated } = useAuth();
+  const [items, setItems] = useState<CartItem[]>([]);
+  const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [productsCache, setProductsCache] = useState<Map<string, Product>>(new Map());
+
+  // In-memory guest items for unauthenticated browsing
+  const [guestItems, setGuestItems] = useState<CartItem[]>([]);
 
   const [couponCode, setCouponCode] = useState<string>(() => {
     try {
@@ -112,14 +47,26 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   });
 
-  useEffect(() => {
+  // Track product catalog cache for resolving live prices & metadata
+  const loadProductsCache = useCallback(async (): Promise<Map<string, Product>> => {
     try {
-      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(items));
-    } catch {
-      // ignore
+      const prods = await firebaseProductService.getProducts();
+      const map = new Map<string, Product>();
+      prods.forEach((p) => map.set(p.id, p));
+      setProductsCache(map);
+      return map;
+    } catch (err) {
+      console.warn('Failed to load products for cart price resolution:', err);
+      return productsCache;
     }
-  }, [items]);
+  }, [productsCache]);
 
+  // Initial products cache load
+  useEffect(() => {
+    loadProductsCache();
+  }, []);
+
+  // Save/Remove coupon
   useEffect(() => {
     try {
       if (couponCode) {
@@ -132,100 +79,247 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [couponCode]);
 
-  const addToCart = (product: Product, option: SaleOption, quantity: number = 1, customNote?: string) => {
-    setItems((prev) => {
-      const existingIndex = prev.findIndex(
-        (item) => item.productId === product.id && item.optionId === option.id
-      );
-
-      if (existingIndex > -1) {
-        const next = [...prev];
-        next[existingIndex] = {
-          ...next[existingIndex],
-          quantity: next[existingIndex].quantity + quantity,
-          customNote: customNote !== undefined ? customNote : next[existingIndex].customNote,
-        };
-        return next;
-      }
-
-      const newItem: CartItem = {
-        productId: product.id,
-        optionId: option.id,
-        quantity,
-        customNote: customNote || '',
-        productSnapshot: {
-          id: product.id,
-          name: product.name,
-          slug: product.slug,
-          imageUrl: product.imageUrls[0] || '',
-          brand: product.brand,
-          baseUnit: product.baseUnit,
-        },
-        optionSnapshot: {
-          id: option.id,
-          label: option.label,
-          baseQty: option.baseQty,
-          price: option.price,
-          originalPrice: option.originalPrice,
-        },
-      };
-
-      return [...prev, newItem];
-    });
-  };
-
-  const updateQuantity = (productId: string, optionId: string, quantity: number) => {
-    if (quantity <= 0) {
-      removeItem(productId, optionId);
+  // Realtime subscription to Firestore cart when authenticated
+  useEffect(() => {
+    if (!isAuthenticated || !currentUser?.uid) {
+      // Unauthenticated: Clear authenticated items to ensure zero data leakage
+      setItems(guestItems);
+      setIsLoading(false);
       return;
     }
-    setItems((prev) =>
-      prev.map((item) =>
-        item.productId === productId && item.optionId === optionId
-          ? { ...item, quantity }
-          : item
-      )
+
+    setIsLoading(true);
+    let isCancelled = false;
+
+    // Helper to resolve Firestore docs against live catalog
+    const resolveDocsToCartItems = async (
+      docs: (FirestoreCartDoc & { id: string })[]
+    ) => {
+      let catalog = productsCache;
+      if (catalog.size === 0) {
+        catalog = await loadProductsCache();
+      }
+
+      const resolved: CartItem[] = [];
+
+      for (const doc of docs) {
+        const prod = catalog.get(doc.productId);
+        if (!prod) {
+          // If not in cache, fallback graceful snapshot
+          resolved.push({
+            productId: doc.productId,
+            optionId: doc.saleOptionId,
+            quantity: doc.quantity,
+            customNote: doc.customNote || '',
+            productSnapshot: {
+              id: doc.productId,
+              name: 'Produk Sembako',
+              slug: doc.productId,
+              imageUrl: '',
+              baseUnit: { code: 'pcs', label: 'Pcs', precision: 1 },
+            },
+            optionSnapshot: {
+              id: doc.saleOptionId,
+              label: 'Satuan',
+              baseQty: 1,
+              price: 0,
+            },
+          });
+          continue;
+        }
+
+        const opt = prod.saleOptions.find((o) => o.id === doc.saleOptionId) || prod.saleOptions[0];
+
+        resolved.push({
+          productId: prod.id,
+          optionId: opt ? opt.id : doc.saleOptionId,
+          quantity: doc.quantity,
+          customNote: doc.customNote || '',
+          productSnapshot: {
+            id: prod.id,
+            name: prod.name,
+            slug: prod.slug,
+            imageUrl: prod.imageUrls[0] || '',
+            brand: prod.brand,
+            baseUnit: prod.baseUnit,
+          },
+          optionSnapshot: {
+            id: opt ? opt.id : doc.saleOptionId,
+            label: opt ? opt.label : 'Satuan',
+            baseQty: opt ? opt.baseQty : 1,
+            price: opt ? opt.price : 0,
+            originalPrice: opt?.originalPrice,
+          },
+        });
+      }
+
+      if (!isCancelled) {
+        setItems(resolved);
+        setIsLoading(false);
+      }
+    };
+
+    const unsubscribe = firebaseCartService.subscribeCart(
+      currentUser.uid,
+      (cartDocs) => {
+        resolveDocsToCartItems(cartDocs);
+      },
+      (error) => {
+        console.error('Firestore Cart listener error:', error);
+        setIsLoading(false);
+      }
     );
+
+    return () => {
+      isCancelled = true;
+      unsubscribe();
+    };
+  }, [currentUser?.uid, isAuthenticated, loadProductsCache]);
+
+  const addToCart = async (
+    product: Product,
+    option: SaleOption,
+    quantity: number = 1,
+    customNote?: string
+  ) => {
+    if (isAuthenticated && currentUser?.uid) {
+      await firebaseCartService.addToCart(
+        currentUser.uid,
+        product.id,
+        option.id,
+        quantity,
+        customNote
+      );
+    } else {
+      // Guest in-memory cart
+      setGuestItems((prev) => {
+        const existingIdx = prev.findIndex(
+          (i) => i.productId === product.id && i.optionId === option.id
+        );
+        let updated: CartItem[];
+        if (existingIdx > -1) {
+          updated = [...prev];
+          updated[existingIdx] = {
+            ...updated[existingIdx],
+            quantity: Math.min(1000, updated[existingIdx].quantity + quantity),
+            customNote: customNote !== undefined ? customNote : updated[existingIdx].customNote,
+          };
+        } else {
+          updated = [
+            ...prev,
+            {
+              productId: product.id,
+              optionId: option.id,
+              quantity: Math.min(1000, Math.max(1, quantity)),
+              customNote: customNote || '',
+              productSnapshot: {
+                id: product.id,
+                name: product.name,
+                slug: product.slug,
+                imageUrl: product.imageUrls[0] || '',
+                brand: product.brand,
+                baseUnit: product.baseUnit,
+              },
+              optionSnapshot: {
+                id: option.id,
+                label: option.label,
+                baseQty: option.baseQty,
+                price: option.price,
+                originalPrice: option.originalPrice,
+              },
+            },
+          ];
+        }
+        setItems(updated);
+        return updated;
+      });
+    }
   };
 
-  const updateNote = (productId: string, optionId: string, customNote: string) => {
-    setItems((prev) =>
-      prev.map((item) =>
-        item.productId === productId && item.optionId === optionId
-          ? { ...item, customNote }
-          : item
-      )
-    );
+  const updateQuantity = async (productId: string, optionId: string, quantity: number) => {
+    if (isAuthenticated && currentUser?.uid) {
+      const cartItemId = firebaseCartService.getCartItemId(productId, optionId);
+      await firebaseCartService.updateQuantity(currentUser.uid, cartItemId, quantity);
+    } else {
+      setGuestItems((prev) => {
+        let updated: CartItem[];
+        if (quantity <= 0) {
+          updated = prev.filter((i) => !(i.productId === productId && i.optionId === optionId));
+        } else {
+          updated = prev.map((i) =>
+            i.productId === productId && i.optionId === optionId
+              ? { ...i, quantity: Math.min(1000, quantity) }
+              : i
+          );
+        }
+        setItems(updated);
+        return updated;
+      });
+    }
   };
 
-  const removeItem = (productId: string, optionId: string) => {
-    setItems((prev) => prev.filter((item) => !(item.productId === productId && item.optionId === optionId)));
+  const updateNote = async (productId: string, optionId: string, customNote: string) => {
+    if (isAuthenticated && currentUser?.uid) {
+      const cartItemId = firebaseCartService.getCartItemId(productId, optionId);
+      await firebaseCartService.updateNote(currentUser.uid, cartItemId, customNote);
+    } else {
+      setGuestItems((prev) => {
+        const updated = prev.map((i) =>
+          i.productId === productId && i.optionId === optionId
+            ? { ...i, customNote: (customNote || '').slice(0, 200) }
+            : i
+        );
+        setItems(updated);
+        return updated;
+      });
+    }
   };
 
-  const clearCart = () => {
-    setItems([]);
+  const removeItem = async (productId: string, optionId: string) => {
+    if (isAuthenticated && currentUser?.uid) {
+      const cartItemId = firebaseCartService.getCartItemId(productId, optionId);
+      await firebaseCartService.removeFromCart(currentUser.uid, cartItemId);
+    } else {
+      setGuestItems((prev) => {
+        const updated = prev.filter((i) => !(i.productId === productId && i.optionId === optionId));
+        setItems(updated);
+        return updated;
+      });
+    }
+  };
+
+  const clearCart = async () => {
+    if (isAuthenticated && currentUser?.uid) {
+      await firebaseCartService.clearCart(currentUser.uid);
+    } else {
+      setGuestItems([]);
+      setItems([]);
+    }
     setCouponCode('');
   };
 
-  // Calculations
-  const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
-  const subtotal = items.reduce((sum, item) => sum + item.optionSnapshot.price * item.quantity, 0);
-  const originalSubtotal = items.reduce((sum, item) => {
-    const origPrice = item.optionSnapshot.originalPrice || item.optionSnapshot.price;
+  // Dynamically calculated financial metrics from live prices
+  const currentItems = isAuthenticated ? items : guestItems;
+  const itemCount = currentItems.reduce((sum, item) => sum + item.quantity, 0);
+  const subtotal = currentItems.reduce(
+    (sum, item) => sum + (item.optionSnapshot?.price || 0) * item.quantity,
+    0
+  );
+  const originalSubtotal = currentItems.reduce((sum, item) => {
+    const origPrice = item.optionSnapshot?.originalPrice || item.optionSnapshot?.price || 0;
     return sum + origPrice * item.quantity;
   }, 0);
   const promoSavings = Math.max(0, originalSubtotal - subtotal);
 
-  const settings = storeService.getSettings();
-  const freeDeliveryThreshold = 127500; // As depicted in the cart reference UI (Rp127.500)
+  const freeDeliveryThreshold = 127500;
   const baseDeliveryFee = 5000;
   const isFreeDelivery = subtotal >= freeDeliveryThreshold;
-  const deliveryFee = items.length === 0 ? 0 : isFreeDelivery ? 0 : baseDeliveryFee;
-  const packagingFee = 0; // Gratis Kemasan Ramah Lingkungan
+  const deliveryFee = currentItems.length === 0 ? 0 : isFreeDelivery ? 0 : baseDeliveryFee;
+  const packagingFee = 0;
 
   // Coupon calculation
   let couponDiscount = 0;
-  if (couponCode) {
+  if (couponCode && subtotal > 0) {
     const val = storeService.validateCoupon(couponCode, subtotal);
     if (val.valid) {
       couponDiscount = val.discount;
@@ -251,7 +345,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   return (
     <CartContext.Provider
       value={{
-        items,
+        items: currentItems,
         addToCart,
         updateQuantity,
         updateNote,
@@ -269,6 +363,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         deliveryFee,
         packagingFee,
         grandTotal,
+        isLoading,
       }}
     >
       {children}

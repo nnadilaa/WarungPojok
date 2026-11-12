@@ -50,6 +50,7 @@ export interface Product {
   baseUnit: BaseUnit;
   onHandQtyBase: number;
   reservedQtyBase: number;
+  reorderThreshold?: number; // Batas minimum stok sebelum peringatan restok dipicu
   costPerBaseUnit: number; // HPP per base unit
   saleOptions: SaleOption[];
   isActive: boolean;
@@ -118,10 +119,13 @@ export interface OrderItem {
   baseQty: number;
   quantity: number;
   unitPriceSnapshot: number;
-  costPerBaseUnitSnapshot: number;
+  costPerBaseUnitSnapshot?: number;
   lineTotal: number;
   customNote?: string;
 }
+
+export type FinancialVerificationStatus = 'unverified' | 'verified_by_admin' | 'rejected';
+export type StockCommitmentStatus = 'uncommitted' | 'committed' | 'reversed';
 
 export interface Order {
   id: string;
@@ -145,11 +149,18 @@ export interface Order {
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
   orderStatus: OrderStatus;
+  financialVerificationStatus?: FinancialVerificationStatus;
+  stockCommitmentStatus?: StockCommitmentStatus;
+  isSimulated?: boolean;
   createdAt: string;
   expiresAt: string; // ISO string 15 minutes after createdAt
   paidAt?: string;
   cancelledAt?: string;
   completedAt?: string;
+  verifiedAt?: string;
+  verifiedBy?: string;
+  updatedAt?: string;
+  adminNote?: string;
 }
 
 export type StockMovementType = 

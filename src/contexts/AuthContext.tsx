@@ -1,127 +1,141 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { User, UserRole } from '../types';
-import { INITIAL_USERS } from '../data/seedData';
+import { firebaseAuthService, getFriendlyAuthErrorMessage } from '../services/firebase';
+import { User as FirebaseUser } from 'firebase/auth';
 
 interface AuthContextType {
   currentUser: User | null;
+  firebaseUser: FirebaseUser | null;
   isAuthenticated: boolean;
   isAdmin: boolean;
+  loading: boolean;
   login: (email: string, password?: string) => Promise<{ success: boolean; message: string }>;
   register: (name: string, email: string, phone: string, password?: string) => Promise<{ success: boolean; message: string }>;
-  logout: () => void;
+  logout: () => Promise<void>;
   quickSwitchUser: (role: UserRole) => void;
-  updateUserProfile: (data: Partial<Pick<User, 'name' | 'phone'>>) => void;
+  updateUserProfile: (data: Partial<Pick<User, 'name' | 'phone'>>) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const AUTH_STORAGE_KEY = 'wp_auth_user_v1';
-const USERS_STORAGE_KEY = 'wp_all_users_v1';
+// Kunci mock lama untuk pembersihan transisi terkontrol
+const OLD_AUTH_STORAGE_KEY = 'wp_auth_user_v1';
+const OLD_USERS_STORAGE_KEY = 'wp_all_users_v1';
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [allUsers, setAllUsers] = useState<User[]>(() => {
-    try {
-      const saved = localStorage.getItem(USERS_STORAGE_KEY);
-      if (saved) return JSON.parse(saved);
-    } catch {
-      // ignore
-    }
-    return INITIAL_USERS;
-  });
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
 
-  const [currentUser, setCurrentUser] = useState<User | null>(() => {
-    try {
-      const saved = localStorage.getItem(AUTH_STORAGE_KEY);
-      if (saved) return JSON.parse(saved);
-    } catch {
-      // ignore
-    }
-    // Default to customer user Nadila Safitri for showcase
-    return INITIAL_USERS[0];
-  });
-
+  // Transisi Terkontrol: Hapus kunci mock auth lama tanpa menghapus data localStorage lain (seperti keranjang)
   useEffect(() => {
     try {
-      localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(allUsers));
+      localStorage.removeItem(OLD_AUTH_STORAGE_KEY);
+      localStorage.removeItem(OLD_USERS_STORAGE_KEY);
     } catch {
-      // ignore
+      // Abaikan jika localStorage tidak dapat diakses
     }
-  }, [allUsers]);
+  }, []);
 
+  // Sinkronisasi status autentikasi melalui Firebase Auth Observer
   useEffect(() => {
-    try {
-      if (currentUser) {
-        localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(currentUser));
+    const unsubscribe = firebaseAuthService.onAuthStateChange(async (fbUser) => {
+      setFirebaseUser(fbUser);
+      if (fbUser) {
+        try {
+          let profile = await firebaseAuthService.getUserProfile(fbUser.uid);
+          if (!profile) {
+            // Fase 3.2.1: Profil Firestore tidak ada (incomplete state).
+            // Lakukan pemulihan idempoten dan aman dengan membuat dokumen profil customer.
+            console.warn(`[AuthContext] Firestore profile missing for UID ${fbUser.uid}. Attempting safe recovery...`);
+            profile = await firebaseAuthService.createCustomerProfileIfMissing(fbUser);
+          }
+
+          if (profile) {
+            setCurrentUser(profile);
+          } else {
+            // Jika profil tetap gagal dibuat/ditemukan, jangan berikan akses apa pun.
+            console.error(`[AuthContext] Incomplete profile for UID ${fbUser.uid}. Access denied.`);
+            setCurrentUser(null);
+          }
+        } catch (err) {
+          console.error('[AuthContext] Error verifying Firestore user profile:', err);
+          setCurrentUser(null);
+        }
       } else {
-        localStorage.removeItem(AUTH_STORAGE_KEY);
+        setCurrentUser(null);
       }
-    } catch {
-      // ignore
+      setLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, []);
+
+  const login = async (email: string, password?: string): Promise<{ success: boolean; message: string }> => {
+    if (!password) {
+      return { success: false, message: 'Kata sandi akun wajib diisi.' };
     }
-  }, [currentUser]);
-
-  const login = async (email: string, _password?: string): Promise<{ success: boolean; message: string }> => {
-    const user = allUsers.find((u) => u.email.toLowerCase() === email.trim().toLowerCase());
-    if (!user) {
-      return { success: false, message: 'Email tidak ditemukan. Silakan mendaftar terlebih dahulu.' };
-    }
-    setCurrentUser(user);
-    return { success: true, message: `Selamat datang kembali, ${user.name}!` };
-  };
-
-  const register = async (name: string, email: string, phone: string, _password?: string): Promise<{ success: boolean; message: string }> => {
-    const existing = allUsers.find((u) => u.email.toLowerCase() === email.trim().toLowerCase());
-    if (existing) {
-      return { success: false, message: 'Email sudah terdaftar. Silakan langsung masuk.' };
-    }
-
-    // Security invariant: public registration ALWAYS assigns 'customer' role.
-    const newUser: User = {
-      uid: `usr-${Date.now()}`,
-      name: name.trim(),
-      email: email.trim().toLowerCase(),
-      phone: phone.trim(),
-      role: 'customer',
-      createdAt: new Date().toISOString(),
-    };
-
-    setAllUsers((prev) => [...prev, newUser]);
-    setCurrentUser(newUser);
-    return { success: true, message: 'Pendaftaran berhasil! Akun Anda siap digunakan.' };
-  };
-
-  const logout = () => {
-    setCurrentUser(null);
     try {
-      localStorage.removeItem(AUTH_STORAGE_KEY);
-    } catch {
-      // ignore
+      const user = await firebaseAuthService.login(email, password);
+      setCurrentUser(user);
+      return { success: true, message: `Selamat datang kembali, ${user.name}!` };
+    } catch (err) {
+      return { success: false, message: getFriendlyAuthErrorMessage(err) };
     }
   };
 
-  const quickSwitchUser = (role: UserRole) => {
-    const target = allUsers.find((u) => u.role === role) || INITIAL_USERS.find((u) => u.role === role);
-    if (target) {
-      setCurrentUser(target);
+  const register = async (
+    name: string,
+    email: string,
+    phone: string,
+    password?: string
+  ): Promise<{ success: boolean; message: string }> => {
+    if (!password) {
+      return { success: false, message: 'Kata sandi akun wajib diisi.' };
+    }
+    try {
+      // Keamanan: Pendaftaran publik secara kaku mengunci role = 'customer'
+      const user = await firebaseAuthService.register(name, email, phone, password);
+      setCurrentUser(user);
+      return { success: true, message: 'Pendaftaran berhasil! Akun Anda siap digunakan.' };
+    } catch (err) {
+      return { success: false, message: getFriendlyAuthErrorMessage(err) };
     }
   };
 
-  const updateUserProfile = (data: Partial<Pick<User, 'name' | 'phone'>>) => {
+  const logout = async (): Promise<void> => {
+    try {
+      await firebaseAuthService.logout();
+      setCurrentUser(null);
+      setFirebaseUser(null);
+    } catch (err) {
+      console.error('Logout error:', err);
+    }
+  };
+
+  const updateUserProfile = async (data: Partial<Pick<User, 'name' | 'phone'>>): Promise<void> => {
     if (!currentUser) return;
-    const updatedUser = { ...currentUser, ...data };
-    setCurrentUser(updatedUser);
-    setAllUsers((prev) => prev.map((u) => (u.uid === updatedUser.uid ? updatedUser : u)));
+    await firebaseAuthService.updateProfile(currentUser.uid, data);
+    setCurrentUser((prev) => (prev ? { ...prev, ...data } : null));
   };
 
-  const isAuthenticated = !!currentUser;
+  // Fase 3.2.1: Password hardcoded telah dihilangkan dari source code frontend.
+  // Penggantian peran terarah mengarahkan pengguna untuk login terotentikasi.
+  const quickSwitchUser = async (_role: UserRole) => {
+    await logout();
+  };
+
+  const isAuthenticated = !!currentUser && !!firebaseUser;
   const isAdmin = currentUser?.role === 'admin';
 
   return (
     <AuthContext.Provider
       value={{
         currentUser,
+        firebaseUser,
         isAuthenticated,
         isAdmin,
+        loading,
         login,
         register,
         logout,

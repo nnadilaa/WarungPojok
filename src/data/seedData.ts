@@ -236,8 +236,9 @@ export const INITIAL_PRODUCTS: Product[] = [
       'https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?w=600&auto=format&fit=crop&q=80',
     ],
     baseUnit: { code: 'pouch', label: 'Pouch', precision: 1 },
-    onHandQtyBase: 65,
+    onHandQtyBase: 7,
     reservedQtyBase: 0,
+    reorderThreshold: 20,
     costPerBaseUnit: 29500,
     saleOptions: [
       {
@@ -552,8 +553,9 @@ export const INITIAL_PRODUCTS: Product[] = [
       'https://images.unsplash.com/photo-1563861826100-9cb868fdbe1c?w=600&auto=format&fit=crop&q=80',
     ],
     baseUnit: { code: 'pack', label: 'Pack', precision: 1 },
-    onHandQtyBase: 30,
+    onHandQtyBase: 4,
     reservedQtyBase: 0,
+    reorderThreshold: 15,
     costPerBaseUnit: 14000,
     saleOptions: [
       {
@@ -807,8 +809,9 @@ export const INITIAL_PRODUCTS: Product[] = [
       'https://images.unsplash.com/photo-1585421514738-01798e348b17?w=600&auto=format&fit=crop&q=80',
     ],
     baseUnit: { code: 'pouch', label: 'Pouch', precision: 1 },
-    onHandQtyBase: 45,
+    onHandQtyBase: 0,
     reservedQtyBase: 0,
+    reorderThreshold: 12,
     costPerBaseUnit: 12000,
     saleOptions: [
       {

@@ -15,11 +15,21 @@ import { AdminSidebar } from '../../components/admin/AdminSidebar';
 
 export const AdminLayout: React.FC = () => {
   const navigate = useNavigate();
-  const { currentUser, isAdmin, quickSwitchUser } = useAuth();
+  const { currentUser, isAdmin, loading } = useAuth();
   const { theme, toggleTheme } = useTheme();
 
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+
+  // Tunggu resolusi status sesi auth agar tidak memblokir admin saat refresh halaman
+  if (loading) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-3 bg-[#faf8f5] dark:bg-[#0c1211]">
+        <div className="w-8 h-8 border-3 border-emerald-600 border-t-transparent rounded-full animate-spin" />
+        <p className="text-xs text-stone-500 font-medium">Memverifikasi hak akses admin...</p>
+      </div>
+    );
+  }
 
   // If not admin, provide access grant button for reviewer
   if (!isAdmin) {
@@ -37,14 +47,13 @@ export const AdminLayout: React.FC = () => {
           </p>
         </div>
         <div className="pt-2 flex flex-col gap-2.5">
-          <button
-            type="button"
-            onClick={() => quickSwitchUser('admin')}
+          <Link
+            to="/masuk"
             className="w-full py-3 bg-emerald-700 hover:bg-emerald-800 text-white rounded-2xl text-xs font-bold transition-all shadow-md flex items-center justify-center gap-2"
           >
             <ShieldCheck className="w-4 h-4" />
-            <span>Beralih ke Peran Admin (Ibu Rahmawati)</span>
-          </button>
+            <span>Masuk dengan Akun Administrator</span>
+          </Link>
           <Link
             to="/"
             className="text-xs text-stone-500 hover:text-emerald-700 py-1 font-semibold"

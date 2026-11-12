@@ -34,7 +34,7 @@ export const ProfilePage: React.FC = () => {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [isSaving, setIsSaving] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!name.trim()) {
@@ -56,7 +56,7 @@ export const ProfilePage: React.FC = () => {
 
     try {
       if (updateUserProfile) {
-        updateUserProfile({
+        await updateUserProfile({
           name: name.trim(),
           phone: phone.trim(),
         });

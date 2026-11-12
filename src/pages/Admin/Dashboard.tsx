@@ -16,14 +16,17 @@ import { SalesRevenueChart } from '../../components/admin/SalesRevenueChart';
 import { CategoryDonutChart } from '../../components/admin/CategoryDonutChart';
 import { TopProductsTable } from '../../components/admin/TopProductsTable';
 import { RecentOrdersTable } from '../../components/admin/RecentOrdersTable';
-import { InventoryAlerts } from '../../components/admin/InventoryAlerts';
+import { LowStockAlert } from '../../components/admin/LowStockAlert';
 import { QuickActions } from '../../components/admin/QuickActions';
 
 export const AdminDashboard: React.FC = () => {
   const [period, setPeriod] = useState<'today' | '7d' | '30d' | 'month' | 'all'>('7d');
+  const [inventoryVersion, setInventoryVersion] = useState(0);
 
-  // Load real database analytics based on selected period
-  const analytics = storeService.getDashboardAnalytics(period);
+  // Load real database analytics based on selected period and inventory changes
+  const analytics = React.useMemo(() => {
+    return storeService.getDashboardAnalytics(period);
+  }, [period, inventoryVersion]);
 
   return (
     <div className="space-y-7 w-full max-w-full">
@@ -237,12 +240,10 @@ export const AdminDashboard: React.FC = () => {
 
       </div>
 
-      {/* INVENTORY OVERVIEW SECTION */}
+      {/* LOW STOCK ALERT & INVENTORY REORDER SECTION */}
       <div className="w-full min-w-0">
-        <InventoryAlerts
-          outOfStock={analytics.inventory.outOfStock}
-          lowStock={analytics.inventory.lowStock}
-          safeStock={analytics.inventory.safeStock}
+        <LowStockAlert
+          onInventoryChanged={() => setInventoryVersion((v) => v + 1)}
         />
       </div>
 

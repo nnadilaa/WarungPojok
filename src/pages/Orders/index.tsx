@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { 
   ShieldCheck, 
@@ -25,6 +25,7 @@ import {
   Receipt
 } from 'lucide-react';
 import { storeService } from '../../services/storeService';
+import { firebaseOrderService } from '../../services/firebase';
 import { useAuth } from '../../contexts/AuthContext';
 import { useCart } from '../../contexts/CartContext';
 import { formatRupiah, formatDate } from '../../utils';
@@ -43,8 +44,31 @@ export const OrdersPage: React.FC = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
+  const [fsOrders, setFsOrders] = useState<Order[]>([]);
 
-  const allOrders = storeService.getOrders();
+  // Load customer orders from Firestore
+  useEffect(() => {
+    if (!currentUser?.uid) return;
+    let isMounted = true;
+    firebaseOrderService.getUserOrders(currentUser.uid).then((orders) => {
+      if (isMounted) setFsOrders(orders);
+    }).catch((err) => {
+      console.warn('Failed to load user orders from Firestore:', err);
+    });
+    return () => { isMounted = false; };
+  }, [currentUser?.uid]);
+
+  const allOrders = useMemo(() => {
+    const local = currentUser?.uid ? storeService.getUserOrders(currentUser.uid) : storeService.getOrders();
+    const map = new Map<string, Order>();
+    fsOrders.forEach((o) => map.set(o.id, o));
+    local.forEach((o) => {
+      if (!map.has(o.id)) map.set(o.id, o);
+    });
+    return Array.from(map.values()).sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+  }, [fsOrders, currentUser?.uid]);
 
   // Filter orders by tab
   const tabCounts = useMemo(() => {

@@ -1,0 +1,546 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================================================================
+    // 0. FUNGSI HELPER & KONTROL AKSES (RBAC)
+    // =========================================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isAuthenticated() && request.auth.uid == uid;
+    }
+
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        getUserData().role == 'admin';
+    }
+
+    // =========================================================================
+    // 1. PENGGUNA, PROFIL, ALAMAT & NOTIFIKASI
+    // =========================================================================
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+
+      // Pendaftaran publik mutlak mengunci role customer dan mencocokkan UID
+      allow create: if isOwner(userId) &&
+        request.resource.data.keys().hasAll(['uid', 'email', 'name', 'role', 'createdAt']) &&
+        request.resource.data.keys().hasOnly(['uid', 'email', 'name', 'phone', 'role', 'createdAt', 'updatedAt']) &&
+        request.resource.data.role == 'customer' &&
+        request.resource.data.uid == userId;
+
+      // Update profil dilarang mengubah role atau UID
+      allow update: if isAdmin() || (
+        isOwner(userId) &&
+        request.resource.data.role == resource.data.role &&
+        request.resource.data.uid == resource.data.uid &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'phone', 'updatedAt'])
+      );
+
+      allow delete: if isAdmin();
+
+      match /addresses/{addressId} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow create, update: if isOwner(userId) && request.resource.data.userId == userId;
+        allow delete: if isOwner(userId) || isAdmin();
+      }
+
+      match /cart/{cartItemId} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow create: if isOwner(userId) &&
+          request.resource.data.keys().hasAll(['productId', 'saleOptionId', 'quantity', 'createdAt', 'updatedAt']) &&
+          request.resource.data.keys().hasOnly(['productId', 'saleOptionId', 'quantity', 'customNote', 'createdAt', 'updatedAt']) &&
+          request.resource.data.productId is string && request.resource.data.productId.size() <= 64 &&
+          request.resource.data.saleOptionId is string && request.resource.data.saleOptionId.size() <= 64 &&
+          request.resource.data.quantity is int && request.resource.data.quantity > 0 && request.resource.data.quantity <= 1000 &&
+          (!('customNote' in request.resource.data) || (request.resource.data.customNote is string && request.resource.data.customNote.size() <= 200));
+        allow update: if isOwner(userId) &&
+          request.resource.data.keys().hasAll(['productId', 'saleOptionId', 'quantity', 'createdAt', 'updatedAt']) &&
+          request.resource.data.keys().hasOnly(['productId', 'saleOptionId', 'quantity', 'customNote', 'createdAt', 'updatedAt']) &&
+          request.resource.data.productId == resource.data.productId &&
+          request.resource.data.saleOptionId == resource.data.saleOptionId &&
+          request.resource.data.createdAt == resource.data.createdAt &&
+          request.resource.data.quantity is int && request.resource.data.quantity > 0 && request.resource.data.quantity <= 1000 &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['quantity', 'customNote', 'updatedAt']) &&
+          (!('customNote' in request.resource.data) || (request.resource.data.customNote is string && request.resource.data.customNote.size() <= 200));
+        allow delete: if isOwner(userId) || isAdmin();
+      }
+
+      match /favorites/{favoriteId} {
+        allow read, write: if isOwner(userId) || isAdmin();
+      }
+
+      match /notifications/{notifId} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow update: if isOwner(userId) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isRead']);
+        allow create, delete: if isAdmin();
+      }
+    }
+
+    // =========================================================================
+    // 2. KATALOG PRODUK, KATEGORI & PRIVASI HPP
+    // =========================================================================
+    match /categories/{categoryId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /products/{productId} {
+      allow read: if true;
+      allow delete: if isAdmin();
+
+      // CREATE PRODUK: STRICT ALLOWLIST LENGKAP (DILARANG MEMUAT HPP / METADATA PRIVAT)
+      allow create: if isAdmin() &&
+        request.resource.data.keys().hasAll(['id', 'name', 'slug', 'categoryId', 'baseUnit', 'onHandQtyBase', 'saleOptions', 'isActive', 'createdAt', 'updatedAt']) &&
+        request.resource.data.keys().hasOnly([
+          'id', 'name', 'slug', 'categoryId', 'brand', 'shortDescription',
+          'description', 'imageUrls', 'baseUnit', 'onHandQtyBase', 'reservedQtyBase',
+          'saleOptions', 'isActive', 'isFeatured', 'isPromo', 'promoBadge',
+          'rating', 'reviewCount', 'soldCount', 'storageInstruction', 'composition',
+          'createdAt', 'updatedAt'
+        ]) &&
+        request.resource.data.onHandQtyBase is number &&
+        request.resource.data.onHandQtyBase >= 0;
+
+      // UPDATE PRODUK: PEMISAHAN KETAT DENGAN affectedKeys() (MENCEGAH BLOKIR FIELD LAMA)
+      allow update: if isAdmin() &&
+        request.resource.data.keys().hasOnly([
+          'id', 'name', 'slug', 'categoryId', 'brand', 'shortDescription',
+          'description', 'imageUrls', 'baseUnit', 'onHandQtyBase', 'reservedQtyBase',
+          'saleOptions', 'isActive', 'isFeatured', 'isPromo', 'promoBadge',
+          'rating', 'reviewCount', 'soldCount', 'storageInstruction', 'composition',
+          'createdAt', 'updatedAt', 'lastCommittedOrderId', 'lastMovementId'
+        ]) &&
+        request.resource.data.onHandQtyBase is number &&
+        request.resource.data.onHandQtyBase >= 0 &&
+        (
+          // JALUR 1: UPDATE KATALOG BIASA (STOK DAN FIELD PELACAK DILARANG BERUBAH)
+          (
+            request.resource.data.onHandQtyBase == resource.data.onHandQtyBase &&
+            !request.resource.data.diff(resource.data).affectedKeys().hasAny(['onHandQtyBase', 'lastCommittedOrderId', 'lastMovementId'])
+          ) ||
+          // JALUR 2: SALE COMMIT (TERIKAT DOKUMEN verifiedItems & LEDGER DETERMINISTIK)
+          (
+            'lastCommittedOrderId' in request.resource.data.keys() &&
+            request.resource.data.lastCommittedOrderId is string &&
+            existsAfter(/databases/$(database)/documents/orders/$(request.resource.data.lastCommittedOrderId)/verifiedItems/$(productId)) &&
+            getAfter(/databases/$(database)/documents/orders/$(request.resource.data.lastCommittedOrderId)/verifiedItems/$(productId)).data.status == 'committed' &&
+            get(/databases/$(database)/documents/orders/$(request.resource.data.lastCommittedOrderId)/verifiedItems/$(productId)).data.status == 'approved' &&
+            request.resource.data.onHandQtyBase == resource.data.onHandQtyBase - get(/databases/$(database)/documents/orders/$(request.resource.data.lastCommittedOrderId)/verifiedItems/$(productId)).data.baseQty &&
+            existsAfter(/databases/$(database)/documents/stock_movements/$( 'mov_commit_' + request.resource.data.lastCommittedOrderId + '_' + productId ))
+          ) ||
+          // JALUR 3: MUTASI GUDANG & REVERSAL (TERIKAT LEDGER BARU)
+          (
+            'lastMovementId' in request.resource.data.keys() &&
+            request.resource.data.lastMovementId is string &&
+            !exists(/databases/$(database)/documents/stock_movements/$(request.resource.data.lastMovementId)) &&
+            existsAfter(/databases/$(database)/documents/stock_movements/$(request.resource.data.lastMovementId)) &&
+            getAfter(/databases/$(database)/documents/stock_movements/$(request.resource.data.lastMovementId)).data.productId == productId &&
+            getAfter(/databases/$(database)/documents/stock_movements/$(request.resource.data.lastMovementId)).data.beforeOnHand == resource.data.onHandQtyBase &&
+            getAfter(/databases/$(database)/documents/stock_movements/$(request.resource.data.lastMovementId)).data.afterOnHand == request.resource.data.onHandQtyBase &&
+            request.resource.data.onHandQtyBase == resource.data.onHandQtyBase + getAfter(/databases/$(database)/documents/stock_movements/$(request.resource.data.lastMovementId)).data.quantityBase
+          )
+        );
+
+      // Subkoleksi Privat HPP & Threshold Restok (Hanya Admin)
+      match /private_metadata/{docId} {
+        allow read, write: if isAdmin();
+      }
+    }
+
+    // Riwayat HPP Historis Supplier (Append-Only)
+    match /cost_histories/{historyId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin() &&
+        request.resource.data.keys().hasAll(['productId', 'costPerBaseUnit', 'effectiveFrom', 'recordedBy', 'createdAt']) &&
+        request.resource.data.keys().hasOnly(['productId', 'costPerBaseUnit', 'effectiveFrom', 'effectiveTo', 'recordedBy', 'createdAt']) &&
+        request.resource.data.costPerBaseUnit is number &&
+        request.resource.data.costPerBaseUnit > 0 &&
+        request.resource.data.effectiveFrom is timestamp;
+      allow update, delete: if false;
+    }
+
+    // Koreksi Pembukuan Akuntansi
+    match /accounting_adjustments/{adjId} {
+      allow read, create: if isAdmin();
+      allow update, delete: if false;
+    }
+
+    match /price_histories/{historyId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /store_settings/{settingId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /promotions/{promoId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /expenses/{expenseId} {
+      allow read, write: if isAdmin();
+    }
+
+    // =========================================================================
+    // 3. MUTASI STOK (STOCK MOVEMENTS LEDGER)
+    // =========================================================================
+    match /stock_movements/{movementId} {
+      allow read: if isAdmin();
+
+      allow create: if isAdmin() &&
+        request.resource.data.keys().hasAll([
+          'id', 'productId', 'productName', 'movementType', 'quantityBase',
+          'beforeOnHand', 'afterOnHand', 'referenceType', 'referenceId', 'createdAt'
+        ]) &&
+        request.resource.data.keys().hasOnly([
+          'id', 'productId', 'productName', 'movementType', 'quantityBase',
+          'beforeOnHand', 'afterOnHand', 'beforeReserved', 'afterReserved',
+          'referenceType', 'referenceId', 'reason', 'actorUid', 'actorName', 'createdAt'
+        ]) &&
+        request.resource.data.quantityBase is number &&
+        request.resource.data.beforeOnHand is number &&
+        request.resource.data.afterOnHand is number &&
+        request.resource.data.afterOnHand >= 0 &&
+        request.resource.data.afterOnHand == request.resource.data.beforeOnHand + request.resource.data.quantityBase &&
+        (
+          // KASUS 1: Sale Commit (Pengurangan Stok Penjualan)
+          (
+            request.resource.data.movementType == 'sale_commit' &&
+            movementId == 'mov_commit_' + request.resource.data.referenceId + '_' + request.resource.data.productId &&
+            request.resource.data.referenceType == 'order' &&
+            request.resource.data.quantityBase < 0 &&
+            exists(/databases/$(database)/documents/orders/$(request.resource.data.referenceId)/verifiedItems/$(request.resource.data.productId)) &&
+            get(/databases/$(database)/documents/orders/$(request.resource.data.referenceId)/verifiedItems/$(request.resource.data.productId)).data.status == 'approved' &&
+            existsAfter(/databases/$(database)/documents/orders/$(request.resource.data.referenceId)/verifiedItems/$(request.resource.data.productId)) &&
+            getAfter(/databases/$(database)/documents/orders/$(request.resource.data.referenceId)/verifiedItems/$(request.resource.data.productId)).data.status == 'committed' &&
+            request.resource.data.quantityBase == -get(/databases/$(database)/documents/orders/$(request.resource.data.referenceId)/verifiedItems/$(request.resource.data.productId)).data.baseQty &&
+            request.resource.data.beforeOnHand == get(/databases/$(database)/documents/products/$(request.resource.data.productId)).data.onHandQtyBase &&
+            request.resource.data.afterOnHand == getAfter(/databases/$(database)/documents/products/$(request.resource.data.productId)).data.onHandQtyBase
+          ) ||
+          // KASUS 2: Reversal Komitmen Parsial
+          (
+            request.resource.data.movementType == 'adjustment' &&
+            movementId == 'mov_reversal_' + request.resource.data.referenceId + '_' + request.resource.data.productId &&
+            request.resource.data.referenceType == 'order' &&
+            request.resource.data.quantityBase > 0 &&
+            exists(/databases/$(database)/documents/orders/$(request.resource.data.referenceId)/verifiedItems/$(request.resource.data.productId)) &&
+            get(/databases/$(database)/documents/orders/$(request.resource.data.referenceId)/verifiedItems/$(request.resource.data.productId)).data.status == 'committed' &&
+            getAfter(/databases/$(database)/documents/orders/$(request.resource.data.referenceId)/verifiedItems/$(request.resource.data.productId)).data.status == 'reversed' &&
+            request.resource.data.quantityBase == get(/databases/$(database)/documents/orders/$(request.resource.data.referenceId)/verifiedItems/$(request.resource.data.productId)).data.baseQty &&
+            request.resource.data.beforeOnHand == get(/databases/$(database)/documents/products/$(request.resource.data.productId)).data.onHandQtyBase &&
+            request.resource.data.afterOnHand == getAfter(/databases/$(database)/documents/products/$(request.resource.data.productId)).data.onHandQtyBase
+          ) ||
+          // KASUS 3: Barang Masuk (purchase_in)
+          (
+            request.resource.data.movementType == 'purchase_in' &&
+            request.resource.data.quantityBase > 0 &&
+            request.resource.data.beforeOnHand == get(/databases/$(database)/documents/products/$(request.resource.data.productId)).data.onHandQtyBase &&
+            request.resource.data.afterOnHand == getAfter(/databases/$(database)/documents/products/$(request.resource.data.productId)).data.onHandQtyBase
+          ) ||
+          // KASUS 4: Barang Keluar Manual (manual_out)
+          (
+            request.resource.data.movementType == 'manual_out' &&
+            request.resource.data.quantityBase < 0 &&
+            request.resource.data.beforeOnHand == get(/databases/$(database)/documents/products/$(request.resource.data.productId)).data.onHandQtyBase &&
+            request.resource.data.afterOnHand == getAfter(/databases/$(database)/documents/products/$(request.resource.data.productId)).data.onHandQtyBase
+          ) ||
+          // KASUS 5: Penyesuaian Opname Fisik Umum (adjustment)
+          (
+            request.resource.data.movementType == 'adjustment' &&
+            request.resource.data.quantityBase != 0 &&
+            request.resource.data.beforeOnHand == get(/databases/$(database)/documents/products/$(request.resource.data.productId)).data.onHandQtyBase &&
+            request.resource.data.afterOnHand == getAfter(/databases/$(database)/documents/products/$(request.resource.data.productId)).data.onHandQtyBase
+          )
+        );
+
+      allow update, delete: if false;
+    }
+
+    // =========================================================================
+    // 4. PESANAN (ORDERS)
+    // =========================================================================
+    match /orders/{orderId} {
+      allow read: if isAdmin() || (isAuthenticated() && resource.data.customerUid == request.auth.uid);
+
+      // Pembuatan Pesanan Baru oleh Pelanggan (Strict Allowlist) atau Admin
+      allow create: if isAdmin() || (isAuthenticated() &&
+        request.resource.data.keys().hasAll([
+          'id', 'orderNumber', 'customerUid', 'customerSnapshot', 'fulfillmentType',
+          'items', 'subtotal', 'discountTotal', 'deliveryFee', 'packagingFee',
+          'grandTotal', 'paymentMethod', 'paymentStatus', 'orderStatus',
+          'financialVerificationStatus', 'stockCommitmentStatus', 'isSimulated',
+          'createdAt', 'expiresAt'
+        ]) &&
+        request.resource.data.keys().hasOnly([
+          'id', 'orderNumber', 'customerUid', 'customerSnapshot', 'fulfillmentType',
+          'deliveryAddress', 'customerNote', 'couponCode',
+          'items', 'subtotal', 'discountTotal', 'deliveryFee', 'packagingFee',
+          'grandTotal', 'paymentMethod', 'paymentStatus', 'orderStatus',
+          'financialVerificationStatus', 'stockCommitmentStatus', 'isSimulated',
+          'createdAt', 'expiresAt'
+        ]) &&
+        request.resource.data.customerUid == request.auth.uid &&
+        request.resource.data.fulfillmentType in ['delivery', 'pickup'] &&
+        request.resource.data.paymentStatus == 'pending' &&
+        request.resource.data.orderStatus == 'awaiting_confirmation' &&
+        request.resource.data.financialVerificationStatus == 'unverified' &&
+        request.resource.data.stockCommitmentStatus == 'uncommitted' &&
+        request.resource.data.isSimulated == true &&
+        request.resource.data.createdAt is timestamp &&
+        request.resource.data.expiresAt is timestamp &&
+        request.resource.data.expiresAt <= request.time + duration.value(16, 'm') &&
+        request.resource.data.expiresAt > request.time &&
+        request.resource.data.subtotal is number &&
+        request.resource.data.subtotal > 0 &&
+        request.resource.data.discountTotal is number &&
+        request.resource.data.discountTotal >= 0 &&
+        request.resource.data.discountTotal <= request.resource.data.subtotal &&
+        request.resource.data.deliveryFee is number &&
+        request.resource.data.deliveryFee >= 0 &&
+        request.resource.data.packagingFee is number &&
+        request.resource.data.packagingFee >= 0 &&
+        request.resource.data.grandTotal is number &&
+        request.resource.data.grandTotal >= 0 &&
+        request.resource.data.grandTotal == (
+          request.resource.data.subtotal -
+          request.resource.data.discountTotal +
+          request.resource.data.deliveryFee +
+          request.resource.data.packagingFee
+        ) &&
+        request.resource.data.items is list &&
+        request.resource.data.items.size() > 0 &&
+        request.resource.data.items.size() <= 15 &&
+        request.resource.data.items[0].quantity is int &&
+        request.resource.data.items[0].quantity > 0 &&
+        request.resource.data.items[0].quantity <= 1000 &&
+        request.resource.data.items[0].baseQty is number &&
+        request.resource.data.items[0].baseQty > 0
+      );
+
+      // Pembaruan Pesanan (State Machine Terkunci)
+      allow update: if
+        // CABANG 1: OPERASI ADMIN
+        (
+          isAdmin() && (
+            // A. Verifikasi Finansial (Hanya jika pesanan SUDAH dibayar simulasi)
+            (
+              resource.data.paymentStatus == 'paid_simulated' &&
+              resource.data.financialVerificationStatus == 'unverified' &&
+              request.resource.data.financialVerificationStatus in ['verified_by_admin', 'rejected'] &&
+              request.resource.data.verifiedAt == request.time &&
+              request.resource.data.verifiedBy == request.auth.uid &&
+              (!('adminNote' in request.resource.data) || (request.resource.data.adminNote is string && request.resource.data.adminNote.size() <= 500)) &&
+              request.resource.data.diff(resource.data).affectedKeys()
+                .hasOnly(['financialVerificationStatus', 'verifiedAt', 'verifiedBy', 'updatedAt', 'adminNote'])
+            ) ||
+            // B. Pembatalan/Penolakan oleh Admin (DILARANG JIKA ORDER SUDAH COMPLETED)
+            (
+              resource.data.orderStatus != 'completed' &&
+              request.resource.data.orderStatus == 'cancelled' &&
+              request.resource.data.financialVerificationStatus == 'rejected' &&
+              request.resource.data.cancelledAt == request.time &&
+              request.resource.data.verifiedBy == request.auth.uid &&
+              (!('adminNote' in request.resource.data) || (request.resource.data.adminNote is string && request.resource.data.adminNote.size() <= 500)) &&
+              request.resource.data.diff(resource.data).affectedKeys()
+                .hasOnly(['orderStatus', 'financialVerificationStatus', 'cancelledAt', 'verifiedBy', 'updatedAt', 'adminNote'])
+            ) ||
+            // C. Masuk Proses Warung (Hanya jika verified dan stockCommitmentStatus bertransisi ke committed)
+            (
+              resource.data.financialVerificationStatus == 'verified_by_admin' &&
+              resource.data.stockCommitmentStatus == 'uncommitted' &&
+              request.resource.data.stockCommitmentStatus == 'committed' &&
+              request.resource.data.orderStatus == 'processing' &&
+              request.resource.data.diff(resource.data).affectedKeys()
+                .hasOnly(['stockCommitmentStatus', 'orderStatus', 'updatedAt', 'adminNote'])
+            ) ||
+            // D. Progres Pengiriman Sesuai fulfillmentType (Wajib Stock Committed)
+            (
+              resource.data.stockCommitmentStatus == 'committed' &&
+              request.resource.data.stockCommitmentStatus == 'committed' &&
+              resource.data.orderStatus == 'processing' &&
+              (
+                (resource.data.fulfillmentType == 'delivery' && request.resource.data.orderStatus == 'delivering') ||
+                (resource.data.fulfillmentType == 'pickup' && request.resource.data.orderStatus == 'ready_for_pickup')
+              ) &&
+              request.resource.data.diff(resource.data).affectedKeys()
+                .hasOnly(['orderStatus', 'updatedAt', 'adminNote'])
+            ) ||
+            // E. Penyelesaian Pesanan (Completed - Wajib Stock Committed)
+            (
+              resource.data.stockCommitmentStatus == 'committed' &&
+              request.resource.data.stockCommitmentStatus == 'committed' &&
+              resource.data.orderStatus in ['delivering', 'ready_for_pickup'] &&
+              request.resource.data.orderStatus == 'completed' &&
+              request.resource.data.completedAt == request.time &&
+              request.resource.data.diff(resource.data).affectedKeys()
+                .hasOnly(['orderStatus', 'completedAt', 'updatedAt', 'adminNote'])
+            ) ||
+            // F. Expiry Transisi Administratif
+            (
+              resource.data.paymentStatus == 'pending' &&
+              request.resource.data.paymentStatus == 'expired' &&
+              request.resource.data.orderStatus == 'cancelled' &&
+              request.time >= resource.data.expiresAt &&
+              request.resource.data.cancelledAt == request.time &&
+              request.resource.data.diff(resource.data).affectedKeys()
+                .hasOnly(['paymentStatus', 'orderStatus', 'cancelledAt', 'updatedAt', 'adminNote'])
+            )
+          )
+        ) ||
+        // CABANG 2: OPERASI CUSTOMER
+        (
+          isAuthenticated() &&
+          resource.data.customerUid == request.auth.uid &&
+          request.resource.data.customerUid == resource.data.customerUid &&
+          request.resource.data.items == resource.data.items &&
+          request.resource.data.grandTotal == resource.data.grandTotal &&
+          request.resource.data.expiresAt == resource.data.expiresAt &&
+          request.resource.data.financialVerificationStatus == resource.data.financialVerificationStatus &&
+          request.resource.data.stockCommitmentStatus == resource.data.stockCommitmentStatus &&
+          request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['paymentStatus', 'orderStatus', 'paidAt', 'cancelledAt', 'updatedAt']) &&
+          (
+            // Pembatalan Mandiri sebelum Bayar
+            (
+              resource.data.paymentStatus == 'pending' &&
+              request.resource.data.paymentStatus == 'cancelled' &&
+              request.resource.data.orderStatus == 'cancelled' &&
+              request.resource.data.cancelledAt == request.time
+            ) ||
+            // Simulasi Pembayaran Berhasil (Wajib Sebelum Kedaluwarsa)
+            (
+              resource.data.paymentStatus == 'pending' &&
+              request.resource.data.paymentStatus == 'paid_simulated' &&
+              request.resource.data.orderStatus == 'awaiting_confirmation' &&
+              request.time < resource.data.expiresAt &&
+              request.resource.data.paidAt == request.time
+            ) ||
+            // Expiry Trigger oleh Klien saat Membuka Halaman Pembayaran Terlambat
+            (
+              resource.data.paymentStatus == 'pending' &&
+              request.resource.data.paymentStatus == 'expired' &&
+              request.resource.data.orderStatus == 'cancelled' &&
+              request.time >= resource.data.expiresAt &&
+              request.resource.data.cancelledAt == request.time
+            )
+          )
+        );
+
+      allow delete: if false;
+
+      // Subkoleksi Verified Items (Diverifikasi Admin saat Order Paid)
+      match /verifiedItems/{productId} {
+        allow read: if isOwner(get(/databases/$(database)/documents/orders/$(orderId)).data.customerUid) || isAdmin();
+
+        allow create: if isAdmin() &&
+          request.resource.data.productId == productId &&
+          request.resource.data.orderId == orderId &&
+          exists(/databases/$(database)/documents/products/$(productId)) &&
+          get(/databases/$(database)/documents/orders/$(orderId)).data.paymentStatus == 'paid_simulated' &&
+          get(/databases/$(database)/documents/orders/$(orderId)).data.financialVerificationStatus == 'verified_by_admin' &&
+          request.resource.data.keys().hasAll(['productId', 'orderId', 'productName', 'baseQty', 'unitPrice', 'status', 'approvedAt']) &&
+          request.resource.data.keys().hasOnly(['productId', 'orderId', 'productName', 'baseQty', 'unitPrice', 'status', 'approvedAt']) &&
+          request.resource.data.status == 'approved' &&
+          request.resource.data.baseQty is number &&
+          request.resource.data.baseQty > 0 &&
+          request.resource.data.unitPrice is number &&
+          request.resource.data.unitPrice >= 0 &&
+          request.resource.data.approvedAt == request.time;
+
+        // Admin Update: Jalur Commit (approved -> committed) atau Reversal (committed -> reversed)
+        allow update: if isAdmin() && (
+          // 1. Commit Stok Item
+          (
+            resource.data.status == 'approved' &&
+            request.resource.data.status == 'committed' &&
+            request.resource.data.committedAt == request.time &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'committedAt']) &&
+            existsAfter(/databases/$(database)/documents/products/$(productId)) &&
+            getAfter(/databases/$(database)/documents/products/$(productId)).data.onHandQtyBase == get(/databases/$(database)/documents/products/$(productId)).data.onHandQtyBase - resource.data.baseQty &&
+            existsAfter(/databases/$(database)/documents/stock_movements/$( 'mov_commit_' + orderId + '_' + productId )) &&
+            getAfter(/databases/$(database)/documents/stock_movements/$( 'mov_commit_' + orderId + '_' + productId )).data.quantityBase == -resource.data.baseQty
+          ) ||
+          // 2. Reversal Stok Item Parsial
+          (
+            resource.data.status == 'committed' &&
+            request.resource.data.status == 'reversed' &&
+            request.resource.data.reversedAt == request.time &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reversedAt']) &&
+            existsAfter(/databases/$(database)/documents/products/$(productId)) &&
+            getAfter(/databases/$(database)/documents/products/$(productId)).data.onHandQtyBase == get(/databases/$(database)/documents/products/$(productId)).data.onHandQtyBase + resource.data.baseQty &&
+            !exists(/databases/$(database)/documents/stock_movements/$( 'mov_reversal_' + orderId + '_' + productId )) &&
+            existsAfter(/databases/$(database)/documents/stock_movements/$( 'mov_reversal_' + orderId + '_' + productId )) &&
+            getAfter(/databases/$(database)/documents/stock_movements/$( 'mov_reversal_' + orderId + '_' + productId )).data.quantityBase == resource.data.baseQty
+          )
+        );
+
+        allow delete: if false;
+      }
+
+      // Subkoleksi Hak Review (Dibuat Admin saat Order Completed)
+      match /reviewableProducts/{productId} {
+        allow read: if isOwner(get(/databases/$(database)/documents/orders/$(orderId)).data.customerUid) || isAdmin();
+
+        allow create: if isAdmin() &&
+          request.resource.data.keys().hasAll(['orderId', 'productId', 'customerUid', 'eligibleAt']) &&
+          request.resource.data.keys().hasOnly(['orderId', 'productId', 'customerUid', 'eligibleAt']) &&
+          request.resource.data.orderId == orderId &&
+          request.resource.data.productId == productId &&
+          request.resource.data.customerUid == get(/databases/$(database)/documents/orders/$(orderId)).data.customerUid &&
+          request.resource.data.eligibleAt == request.time &&
+          get(/databases/$(database)/documents/orders/$(orderId)).data.orderStatus == 'completed' &&
+          exists(/databases/$(database)/documents/orders/$(orderId)/verifiedItems/$(productId)) &&
+          get(/databases/$(database)/documents/orders/$(orderId)/verifiedItems/$(productId)).data.status == 'committed';
+
+        allow update, delete: if false;
+      }
+
+      // Subkoleksi Privat Akuntansi HPP (Hanya Admin)
+      match /accounting/{docId} {
+        allow read: if isAdmin();
+        allow create: if isAdmin() &&
+          docId == 'cost_snapshot' &&
+          get(/databases/$(database)/documents/orders/$(orderId)).data.financialVerificationStatus == 'verified_by_admin' &&
+          request.resource.data.keys().hasAll(['orderId', 'calculatedAt', 'totalHpp', 'isFinal']) &&
+          request.resource.data.isFinal == true;
+        allow update, delete: if false;
+      }
+    }
+
+    // =========================================================================
+    // 5. ULASAN PRODUK (REVIEWS)
+    // =========================================================================
+    match /reviews/{reviewId} {
+      allow read: if true;
+
+      allow create: if isAuthenticated() &&
+        reviewId == request.resource.data.orderId + '_' + request.resource.data.productId &&
+        request.resource.data.userId == request.auth.uid &&
+        request.resource.data.rating is int &&
+        request.resource.data.rating >= 1 &&
+        request.resource.data.rating <= 5 &&
+        exists(/databases/$(database)/documents/orders/$(request.resource.data.orderId)/reviewableProducts/$(request.resource.data.productId)) &&
+        get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)/reviewableProducts/$(request.resource.data.productId)).data.customerUid == request.auth.uid;
+
+      allow update: if isOwner(resource.data.userId) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rating', 'comment', 'updatedAt']) &&
+        request.resource.data.rating is int &&
+        request.resource.data.rating >= 1 &&
+        request.resource.data.rating <= 5;
+
+      allow delete: if isAdmin() || isOwner(resource.data.userId);
+    }
+  }
+}

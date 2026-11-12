@@ -166,7 +166,7 @@ export const AdminReports: React.FC = () => {
                 report.orders.map((o) => {
                   let orderHPP = 0;
                   o.items.forEach((item) => {
-                    orderHPP += item.costPerBaseUnitSnapshot * item.baseQty * item.quantity;
+                    orderHPP += (item.costPerBaseUnitSnapshot ?? 0) * item.baseQty * item.quantity;
                   });
                   const gross = (o.subtotal - o.discountTotal) - orderHPP;
 

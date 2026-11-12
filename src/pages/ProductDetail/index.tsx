@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { 
   ChevronRight, 
@@ -17,20 +17,58 @@ import {
 } from 'lucide-react';
 import { storeService } from '../../services/storeService';
 import { formatRupiah } from '../../utils';
-import { SaleOption } from '../../types';
+import { Product, SaleOption } from '../../types';
 import { SaleOptionSelector } from '../../components/product/SaleOptionSelector';
 import { ProductCard } from '../../components/product/ProductCard';
 import { useCart } from '../../contexts/CartContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { favoriteService } from '../../services/favoriteService';
+import { firebaseProductService } from '../../services/firebase';
 
 export const ProductDetailPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
   const { addToCart } = useCart();
 
-  const product = storeService.getProductBySlug(slug || '');
-  const allProducts = storeService.getProducts();
+  const [product, setProduct] = useState<Product | null>(() => storeService.getProductBySlug(slug || '') || null);
+  const [allProducts, setAllProducts] = useState<Product[]>(() => storeService.getProducts());
+  const [loading, setLoading] = useState<boolean>(!product);
+
+  useEffect(() => {
+    let isMounted = true;
+    (async () => {
+      try {
+        if (slug) {
+          const fsProd = await firebaseProductService.getProductBySlug(slug);
+          if (isMounted && fsProd) {
+            setProduct(fsProd);
+          }
+          const fsAll = await firebaseProductService.getProducts();
+          if (isMounted && fsAll.length > 0) {
+            setAllProducts(fsAll);
+          }
+        }
+      } catch (err) {
+        console.warn('[ProductDetailPage] Firestore fetch error:', err);
+      } finally {
+        if (isMounted) setLoading(false);
+      }
+    })();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [slug]);
+
+  // Loading state
+  if (loading) {
+    return (
+      <div className="py-24 text-center max-w-md mx-auto space-y-3">
+        <div className="w-10 h-10 border-3 border-emerald-600 border-t-transparent rounded-full animate-spin mx-auto" />
+        <p className="text-xs text-stone-500 font-medium">Memuat detail produk dari katalog...</p>
+      </div>
+    );
+  }
 
   // If not found
   if (!product) {
@@ -55,7 +93,7 @@ export const ProductDetailPage: React.FC = () => {
 
   // Active Sale Option & Quantity
   const [selectedOption, setSelectedOption] = useState<SaleOption>(() => {
-    return product.saleOptions.find((opt) => opt.isActive) || product.saleOptions[0];
+    return product.saleOptions.find((opt: SaleOption) => opt.isActive) || product.saleOptions[0];
   });
   const { currentUser, isAuthenticated } = useAuth();
   const [isFav, setIsFav] = useState(false);
@@ -181,7 +219,7 @@ export const ProductDetailPage: React.FC = () => {
             {/* Thumbnail Carousel */}
             {product.imageUrls.length > 1 && (
               <div className="flex items-center gap-2 mt-3 overflow-x-auto pb-1">
-                {product.imageUrls.map((url, idx) => (
+                {product.imageUrls.map((url: string, idx: number) => (
                   <button
                     key={idx}
                     type="button"

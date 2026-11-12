@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { 
   ArrowDown, 
@@ -18,10 +18,36 @@ import { PriceInfoCard } from '../../components/product/PriceInfoCard';
 import { CategoryCard } from '../../components/product/CategoryCard';
 import { ProductCard } from '../../components/product/ProductCard';
 
+import { firebaseProductService, firebaseCategoryService } from '../../services/firebase';
+import { Category, Product } from '../../types';
+
 export const HomePage: React.FC = () => {
-  const categories = storeService.getCategories();
-  const allProducts = storeService.getProducts();
+  const [categories, setCategories] = useState<Category[]>(() => storeService.getCategories());
+  const [allProducts, setAllProducts] = useState<Product[]>(() => storeService.getProducts());
   const priceHistories = storeService.getPriceHistories();
+
+  useEffect(() => {
+    let isMounted = true;
+    const unsubCats = firebaseCategoryService.subscribeCategories(
+      (cats) => {
+        if (isMounted && cats.length > 0) setCategories(cats);
+      },
+      (err) => console.warn('[HomePage] Categories sync error:', err)
+    );
+
+    const unsubProds = firebaseProductService.subscribeProducts(
+      (prods) => {
+        if (isMounted && prods.length > 0) setAllProducts(prods);
+      },
+      (err) => console.warn('[HomePage] Products sync error:', err)
+    );
+
+    return () => {
+      isMounted = false;
+      unsubCats();
+      unsubProds();
+    };
+  }, []);
 
   const promoProducts = allProducts.filter((p) => p.isPromo).slice(0, 4);
   const featuredProducts = allProducts.filter((p) => p.isFeatured).slice(0, 4);

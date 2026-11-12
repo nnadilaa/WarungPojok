@@ -35,26 +35,37 @@ const STORAGE_KEYS = {
 
 function loadFromStorage<T>(key: string, fallback: T): T {
   try {
+    if (typeof window === 'undefined' || typeof localStorage === 'undefined') {
+      return fallback;
+    }
     const item = localStorage.getItem(key);
     if (!item) return fallback;
     return JSON.parse(item);
-  } catch (err) {
-    console.error(`Error loading key ${key} from localStorage:`, err);
+  } catch {
     return fallback;
   }
 }
 
 function saveToStorage<T>(key: string, data: T): void {
   try {
+    if (typeof window === 'undefined' || typeof localStorage === 'undefined') {
+      return;
+    }
     localStorage.setItem(key, JSON.stringify(data));
-  } catch (err) {
-    console.error(`Error saving key ${key} to localStorage:`, err);
+  } catch {
+    // ignore
   }
 }
 
 // Memory cache initialized with local storage
 let categories: Category[] = loadFromStorage(STORAGE_KEYS.CATEGORIES, INITIAL_CATEGORIES);
-let products: Product[] = loadFromStorage(STORAGE_KEYS.PRODUCTS, INITIAL_PRODUCTS);
+let products: Product[] = loadFromStorage(STORAGE_KEYS.PRODUCTS, INITIAL_PRODUCTS).map((p) => {
+  const seedMatch = INITIAL_PRODUCTS.find((ip) => ip.id === p.id);
+  return {
+    ...p,
+    reorderThreshold: p.reorderThreshold ?? seedMatch?.reorderThreshold ?? 15,
+  };
+});
 let orders: Order[] = loadFromStorage(STORAGE_KEYS.ORDERS, INITIAL_ORDERS);
 let stockMovements: StockMovement[] = loadFromStorage(STORAGE_KEYS.STOCK_MOVEMENTS, []);
 let expenses: Expense[] = loadFromStorage(STORAGE_KEYS.EXPENSES, INITIAL_EXPENSES);
@@ -62,10 +73,58 @@ let priceHistories: PriceHistory[] = loadFromStorage(STORAGE_KEYS.PRICE_HISTORIE
 let promotions: Promotion[] = loadFromStorage(STORAGE_KEYS.PROMOTIONS, INITIAL_PROMOTIONS);
 let storeSettings: StoreSettings = loadFromStorage(STORAGE_KEYS.SETTINGS, INITIAL_STORE_SETTINGS);
 
+import { firebaseCategoryService, firebaseProductService } from './firebase';
+
+// Inisialisasi subscription Firestore ke memory cache untuk menjamin single source of truth
+try {
+  firebaseCategoryService.subscribeCategories(
+    (fsCategories) => {
+      if (fsCategories.length > 0) {
+        categories = fsCategories;
+        saveToStorage(STORAGE_KEYS.CATEGORIES, categories);
+      }
+    },
+    (err) => console.warn('[storeService] Category Firestore sync error:', err)
+  );
+
+  firebaseProductService.subscribeProducts(
+    (fsProducts) => {
+      if (fsProducts.length > 0) {
+        products = fsProducts.map((fp) => {
+          const localMatch = products.find((p) => p.id === fp.id);
+          return {
+            ...fp,
+            costPerBaseUnit: localMatch?.costPerBaseUnit ?? fp.costPerBaseUnit ?? 0,
+            reorderThreshold: localMatch?.reorderThreshold ?? fp.reorderThreshold ?? 15,
+          };
+        });
+        saveToStorage(STORAGE_KEYS.PRODUCTS, products);
+      }
+    },
+    (err) => console.warn('[storeService] Product Firestore sync error:', err)
+  );
+} catch (err) {
+  console.warn('[storeService] Failed to initialize Firestore subscriptions:', err);
+}
+
 export const storeService = {
   // ================= CATEGORIES =================
   getCategories(): Category[] {
     return [...categories].sort((a, b) => a.sortOrder - b.sortOrder);
+  },
+
+  async getCategoriesAsync(): Promise<Category[]> {
+    try {
+      const fsCats = await firebaseCategoryService.getCategories();
+      if (fsCats.length > 0) {
+        categories = fsCats;
+        saveToStorage(STORAGE_KEYS.CATEGORIES, categories);
+        return fsCats;
+      }
+    } catch (err) {
+      console.warn('[storeService] getCategoriesAsync fallback to cache:', err);
+    }
+    return this.getCategories();
   },
 
   getCategoryBySlug(slug: string): Category | undefined {
@@ -73,29 +132,76 @@ export const storeService = {
   },
 
   saveCategory(cat: Omit<Category, 'id'> & { id?: string }): Category {
+    const categoryId = cat.id || cat.slug || `cat-${Date.now()}`;
+    const newOrUpdated: Category = {
+      ...cat,
+      id: categoryId,
+      productCount: cat.productCount ?? 0,
+      isActive: cat.isActive ?? true,
+      sortOrder: cat.sortOrder ?? 0,
+    };
+
     if (cat.id) {
-      categories = categories.map((c) => (c.id === cat.id ? { ...c, ...cat } as Category : c));
+      categories = categories.map((c) => (c.id === cat.id ? newOrUpdated : c));
     } else {
-      const newCat: Category = {
-        ...cat,
-        id: `cat-${Date.now()}`,
-        productCount: 0,
-      };
-      categories.push(newCat);
+      categories.push(newOrUpdated);
     }
     saveToStorage(STORAGE_KEYS.CATEGORIES, categories);
-    return categories.find((c) => c.slug === cat.slug)!;
+
+    // Kirim mutasi ke Firestore secara background
+    firebaseCategoryService.saveCategory(newOrUpdated).catch((err) => {
+      console.error('[storeService] saveCategory Firestore sync error:', err);
+    });
+
+    return newOrUpdated;
+  },
+
+  async saveCategoryAsync(cat: Omit<Category, 'id'> & { id?: string }): Promise<Category> {
+    const saved = await firebaseCategoryService.saveCategory(cat);
+    this.saveCategory(saved);
+    return saved;
   },
 
   deleteCategory(id: string): boolean {
     categories = categories.filter((c) => c.id !== id);
     saveToStorage(STORAGE_KEYS.CATEGORIES, categories);
+
+    firebaseCategoryService.deleteCategory(id).catch((err) => {
+      console.error('[storeService] deleteCategory Firestore sync error:', err);
+    });
+
     return true;
+  },
+
+  async deleteCategoryAsync(id: string): Promise<void> {
+    await firebaseCategoryService.deleteCategory(id);
+    this.deleteCategory(id);
   },
 
   // ================= PRODUCTS =================
   getProducts(): Product[] {
     return [...products];
+  },
+
+  async getProductsAsync(): Promise<Product[]> {
+    try {
+      const fsProds = await firebaseProductService.getProducts();
+      if (fsProds.length > 0) {
+        products = fsProds.map((fp) => {
+          const localMatch = products.find((p) => p.id === fp.id);
+          return {
+            ...fp,
+            costPerBaseUnit: localMatch?.costPerBaseUnit ?? fp.costPerBaseUnit ?? 0,
+            reorderThreshold: localMatch?.reorderThreshold ?? fp.reorderThreshold ?? 15,
+          };
+        });
+        saveToStorage(STORAGE_KEYS.PRODUCTS, products);
+        return [...products];
+      }
+    } catch (err) {
+      console.warn('[storeService] getProductsAsync fallback to cache:', err);
+    }
+    return this.getProducts();
   },
 
   getProductById(id: string): Product | undefined {
@@ -108,19 +214,27 @@ export const storeService = {
 
   saveProduct(prodData: Partial<Product> & { name: string; categoryId: string }): Product {
     const now = new Date().toISOString();
+    let savedProd: Product;
+
     if (prodData.id) {
       products = products.map((p) => {
         if (p.id === prodData.id) {
-          return {
+          savedProd = {
             ...p,
             ...prodData,
             updatedAt: now,
           } as Product;
+          return savedProd;
         }
         return p;
       });
+      savedProd = savedProd! || (prodData as Product);
       saveToStorage(STORAGE_KEYS.PRODUCTS, products);
-      return products.find((p) => p.id === prodData.id)!;
+
+      // Mutasi Firestore (update)
+      firebaseProductService.saveProduct(prodData, true).catch((err) => {
+        console.error('[storeService] saveProduct (update) Firestore error:', err);
+      });
     } else {
       const newProduct: Product = {
         id: `prod-${Date.now()}`,
@@ -146,15 +260,56 @@ export const storeService = {
         updatedAt: now,
       };
       products.push(newProduct);
+      savedProd = newProduct;
       saveToStorage(STORAGE_KEYS.PRODUCTS, products);
-      return newProduct;
+
+      // Mutasi Firestore (create)
+      firebaseProductService.saveProduct(newProduct, false).catch((err) => {
+        console.error('[storeService] saveProduct (create) Firestore error:', err);
+      });
     }
+
+    return savedProd;
+  },
+
+  async saveProductAsync(
+    prodData: Partial<Product> & { name: string; categoryId: string },
+    isEdit: boolean
+  ): Promise<Product> {
+    const saved = await firebaseProductService.saveProduct(prodData, isEdit);
+    this.saveProduct(saved);
+    return saved;
   },
 
   deleteProduct(id: string): boolean {
     products = products.filter((p) => p.id !== id);
     saveToStorage(STORAGE_KEYS.PRODUCTS, products);
+
+    firebaseProductService.deleteProduct(id).catch((err) => {
+      console.error('[storeService] deleteProduct Firestore error:', err);
+    });
+
     return true;
+  },
+
+  async deleteProductAsync(id: string): Promise<void> {
+    await firebaseProductService.deleteProduct(id);
+    this.deleteProduct(id);
+  },
+
+  /**
+   * Migrasi Eksplisit Katalog Seed ke Firestore (Khusus Admin)
+   */
+  async syncSeedCatalogToFirestore(): Promise<{
+    categories: { imported: number; skipped: number };
+    products: { imported: number; skipped: number };
+  }> {
+    const catResult = await firebaseCategoryService.seedCategoriesIfEmpty(INITIAL_CATEGORIES);
+    const prodResult = await firebaseProductService.seedProductsIfEmpty(INITIAL_PRODUCTS);
+    return {
+      categories: catResult,
+      products: prodResult,
+    };
   },
 
   // ================= INVENTORY & STOCK MOVEMENTS =================
@@ -652,7 +807,7 @@ export const storeService = {
     let totalHPP = 0;
     for (const order of filteredOrders) {
       for (const item of order.items) {
-        const itemHPP = item.costPerBaseUnitSnapshot * item.baseQty * item.quantity;
+        const itemHPP = (item.costPerBaseUnitSnapshot ?? 0) * item.baseQty * item.quantity;
         totalHPP += itemHPP;
       }
     }
@@ -937,13 +1092,18 @@ export const storeService = {
     // 10. Recent Orders (5 to 10)
     const recentOrders = orders.slice(0, 8);
 
-    // 11. Inventory Status
-    const outOfStock = products.filter((p) => p.onHandQtyBase - p.reservedQtyBase <= 0);
+    // 11. Inventory Status based on defined reorder threshold
+    const outOfStock = products.filter((p) => (p.onHandQtyBase - p.reservedQtyBase) <= 0);
     const lowStock = products.filter((p) => {
       const avail = p.onHandQtyBase - p.reservedQtyBase;
-      return avail > 0 && avail <= 10;
+      const threshold = p.reorderThreshold ?? 15;
+      return avail > 0 && avail <= threshold;
     });
-    const safeStock = products.filter((p) => p.onHandQtyBase - p.reservedQtyBase > 10);
+    const safeStock = products.filter((p) => {
+      const avail = p.onHandQtyBase - p.reservedQtyBase;
+      const threshold = p.reorderThreshold ?? 15;
+      return avail > threshold;
+    });
 
     return {
       period,
@@ -969,6 +1129,46 @@ export const storeService = {
         lowStock,
         safeStock,
       },
+    };
+  },
+
+  getLowStockSummary(defaultThreshold: number = 15) {
+    const all = this.getProducts().filter((p) => p.isActive);
+    const belowThreshold = all.map((p) => {
+      const availableQty = p.onHandQtyBase - p.reservedQtyBase;
+      const threshold = p.reorderThreshold ?? defaultThreshold;
+      const isOut = availableQty <= 0;
+      const isLow = availableQty > 0 && availableQty <= threshold;
+      const deficit = Math.max(0, threshold - Math.max(0, availableQty));
+      const estimatedRestockCost = deficit * p.costPerBaseUnit;
+
+      return {
+        product: p,
+        availableQty,
+        onHandQty: p.onHandQtyBase,
+        reservedQty: p.reservedQtyBase,
+        threshold,
+        deficit,
+        isOut,
+        isLow,
+        isBelowThreshold: isOut || isLow,
+        percentOfThreshold: Math.min(100, Math.round((Math.max(0, availableQty) / threshold) * 100)),
+        estimatedRestockCost,
+      };
+    })
+    .filter((item) => item.isBelowThreshold)
+    .sort((a, b) => a.availableQty - b.availableQty);
+
+    const outOfStockCount = belowThreshold.filter((i) => i.isOut).length;
+    const lowStockCount = belowThreshold.filter((i) => i.isLow).length;
+    const totalRestockCost = belowThreshold.reduce((sum, i) => sum + i.estimatedRestockCost, 0);
+
+    return {
+      items: belowThreshold,
+      totalBelowThreshold: belowThreshold.length,
+      outOfStockCount,
+      lowStockCount,
+      totalRestockCost,
     };
   },
 };

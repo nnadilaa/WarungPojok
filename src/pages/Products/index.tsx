@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { 
   Filter, 
@@ -18,6 +18,9 @@ import { ProductCard } from '../../components/product/ProductCard';
 import { formatRupiah } from '../../utils';
 import { useCart } from '../../contexts/CartContext';
 
+import { firebaseProductService, firebaseCategoryService } from '../../services/firebase';
+import { Category, Product } from '../../types';
+
 export const ProductsPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const { addToCart } = useCart();
@@ -25,8 +28,39 @@ export const ProductsPage: React.FC = () => {
   const activeCategorySlug = searchParams.get('kategori') || 'all';
   const searchQuery = searchParams.get('q') || '';
 
-  const categories = storeService.getCategories();
-  const allProducts = storeService.getProducts();
+  const [categories, setCategories] = useState<Category[]>(() => storeService.getCategories());
+  const [allProducts, setAllProducts] = useState<Product[]>(() => storeService.getProducts());
+  const [loading, setLoading] = useState<boolean>(allProducts.length === 0);
+
+  // Real-time Firestore sync
+  useEffect(() => {
+    let isMounted = true;
+    const unsubCats = firebaseCategoryService.subscribeCategories(
+      (cats) => {
+        if (isMounted && cats.length > 0) setCategories(cats);
+      },
+      (err) => console.warn('[ProductsPage] Categories sync error:', err)
+    );
+
+    const unsubProds = firebaseProductService.subscribeProducts(
+      (prods) => {
+        if (isMounted) {
+          if (prods.length > 0) setAllProducts(prods);
+          setLoading(false);
+        }
+      },
+      (err) => {
+        console.warn('[ProductsPage] Products sync error:', err);
+        if (isMounted) setLoading(false);
+      }
+    );
+
+    return () => {
+      isMounted = false;
+      unsubCats();
+      unsubProds();
+    };
+  }, []);
 
   // Active Category Details
   const currentCategory = categories.find((c) => c.slug === activeCategorySlug);

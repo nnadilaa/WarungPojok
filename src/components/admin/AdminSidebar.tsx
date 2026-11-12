@@ -34,7 +34,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
 }) => {
   const location = useLocation();
   const navigate = useNavigate();
-  const { currentUser, quickSwitchUser } = useAuth();
+  const { currentUser, logout } = useAuth();
 
   const navSections = [
     {
@@ -71,8 +71,8 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
     return location.pathname.startsWith(path);
   };
 
-  const handleLogout = () => {
-    quickSwitchUser('customer');
+  const handleLogout = async () => {
+    await logout();
     navigate('/');
   };
 

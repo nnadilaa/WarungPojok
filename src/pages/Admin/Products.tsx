@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { 
   Package, 
@@ -9,15 +9,23 @@ import {
   X, 
   Check, 
   Boxes, 
-  Tag 
+  Tag,
+  Database,
+  RefreshCw,
+  AlertCircle
 } from 'lucide-react';
 import { storeService } from '../../services/storeService';
-import { Product, SaleOption } from '../../types';
+import { firebaseProductService, firebaseCategoryService } from '../../services/firebase';
+import { Product, SaleOption, Category } from '../../types';
 import { formatRupiah } from '../../utils';
+import { useToast } from '../../contexts/ToastContext';
 
 export const AdminProducts: React.FC = () => {
+  const toast = useToast();
   const [products, setProducts] = useState<Product[]>(() => storeService.getProducts());
-  const categories = storeService.getCategories();
+  const [categories, setCategories] = useState<Category[]>(() => storeService.getCategories());
+  const [loading, setLoading] = useState<boolean>(true);
+  const [isSyncing, setIsSyncing] = useState<boolean>(false);
 
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
@@ -27,7 +35,7 @@ export const AdminProducts: React.FC = () => {
   // Form State
   const [formData, setFormData] = useState({
     name: '',
-    categoryId: categories[0]?.id || 'beras-tepung',
+    categoryId: categories[0]?.id || 'sembako',
     brand: '',
     shortDescription: '',
     description: '',
@@ -36,6 +44,7 @@ export const AdminProducts: React.FC = () => {
     baseUnitLabel: 'Pcs',
     onHandQtyBase: 20,
     costPerBaseUnit: 5000,
+    reorderThreshold: 15,
     isActive: true,
     isFeatured: false,
     isPromo: false,
@@ -45,15 +54,74 @@ export const AdminProducts: React.FC = () => {
     ] as SaleOption[],
   });
 
-  const refreshList = () => {
-    setProducts(storeService.getProducts());
+  // Sinkronisasi realtime Firestore
+  useEffect(() => {
+    let isMounted = true;
+
+    const unsubCategories = firebaseCategoryService.subscribeCategories(
+      (fsCats) => {
+        if (isMounted && fsCats.length > 0) {
+          setCategories(fsCats);
+        }
+      },
+      (err) => console.warn('Error subscribing categories:', err)
+    );
+
+    const unsubProducts = firebaseProductService.subscribeProducts(
+      (fsProds) => {
+        if (isMounted) {
+          if (fsProds.length > 0) {
+            setProducts(fsProds);
+          }
+          setLoading(false);
+        }
+      },
+      (err) => {
+        console.warn('Error subscribing products:', err);
+        if (isMounted) setLoading(false);
+      }
+    );
+
+    return () => {
+      isMounted = false;
+      unsubCategories();
+      unsubProducts();
+    };
+  }, []);
+
+  const refreshList = async () => {
+    try {
+      const prods = await firebaseProductService.getProducts();
+      if (prods.length > 0) setProducts(prods);
+    } catch {
+      setProducts(storeService.getProducts());
+    }
+  };
+
+  const handleSyncSeedToFirestore = async () => {
+    if (!window.confirm('Migrasikan seluruh data produk dan kategori seed bawaan ke Firestore?\nOperasi ini bersifat idempoten (dokumen yang sudah ada tidak akan diduplikasi).')) {
+      return;
+    }
+
+    setIsSyncing(true);
+    try {
+      const res = await storeService.syncSeedCatalogToFirestore();
+      toast.success(
+        `Migrasi selesai! Kategori: ${res.categories.imported} baru (${res.categories.skipped} dilewati) • Produk: ${res.products.imported} baru (${res.products.skipped} dilewati)`
+      );
+      await refreshList();
+    } catch (err: any) {
+      toast.error(`Gagal migrasi ke Firestore: ${err.message || 'Terjadi kesalahan sistem'}`);
+    } finally {
+      setIsSyncing(false);
+    }
   };
 
   const handleOpenAdd = () => {
     setEditingProduct(null);
     setFormData({
       name: '',
-      categoryId: categories[0]?.id || 'beras-tepung',
+      categoryId: categories[0]?.id || 'sembako',
       brand: '',
       shortDescription: '',
       description: '',
@@ -62,6 +130,7 @@ export const AdminProducts: React.FC = () => {
       baseUnitLabel: 'Pcs',
       onHandQtyBase: 20,
       costPerBaseUnit: 5000,
+      reorderThreshold: 15,
       isActive: true,
       isFeatured: false,
       isPromo: false,
@@ -73,8 +142,22 @@ export const AdminProducts: React.FC = () => {
     setIsModalOpen(true);
   };
 
-  const handleOpenEdit = (p: Product) => {
+  const handleOpenEdit = async (p: Product) => {
     setEditingProduct(p);
+    let trueHpp = p.costPerBaseUnit;
+    let trueThreshold = p.reorderThreshold ?? 15;
+
+    // Ambil metadata HPP privat jika ada
+    try {
+      const privateMeta = await firebaseProductService.getPrivateProductMetadata(p.id);
+      if (privateMeta) {
+        trueHpp = privateMeta.costPerBaseUnit;
+        trueThreshold = privateMeta.reorderThreshold;
+      }
+    } catch {
+      // Abaikan fallback
+    }
+
     setFormData({
       name: p.name,
       categoryId: p.categoryId,
@@ -85,7 +168,8 @@ export const AdminProducts: React.FC = () => {
       baseUnitCode: p.baseUnit.code,
       baseUnitLabel: p.baseUnit.label,
       onHandQtyBase: p.onHandQtyBase,
-      costPerBaseUnit: p.costPerBaseUnit,
+      costPerBaseUnit: trueHpp,
+      reorderThreshold: trueThreshold,
       isActive: p.isActive,
       isFeatured: !!p.isFeatured,
       isPromo: !!p.isPromo,
@@ -95,10 +179,16 @@ export const AdminProducts: React.FC = () => {
     setIsModalOpen(true);
   };
 
-  const handleDelete = (id: string, name: string) => {
-    if (window.confirm(`Hapus produk "${name}" dari katalog?`)) {
-      storeService.deleteProduct(id);
-      refreshList();
+  const handleDelete = async (id: string, name: string) => {
+    if (window.confirm(`Hapus produk "${name}" dari Firestore?`)) {
+      try {
+        await firebaseProductService.deleteProduct(id);
+        storeService.deleteProduct(id);
+        toast.success(`Produk "${name}" berhasil dihapus.`);
+        await refreshList();
+      } catch (err: any) {
+        toast.error(`Gagal menghapus produk: ${err.message || 'Izin ditolak'}`);
+      }
     }
   };
 
@@ -136,34 +226,48 @@ export const AdminProducts: React.FC = () => {
     }));
   };
 
-  const handleSaveProduct = (e: React.FormEvent) => {
+  const handleSaveProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.name.trim()) return;
 
-    storeService.saveProduct({
-      id: editingProduct ? editingProduct.id : undefined,
-      name: formData.name.trim(),
-      categoryId: formData.categoryId,
-      brand: formData.brand.trim() || undefined,
-      shortDescription: formData.shortDescription.trim(),
-      description: formData.description.trim(),
-      imageUrls: formData.imageUrl.trim() ? [formData.imageUrl.trim()] : undefined,
-      baseUnit: {
-        code: formData.baseUnitCode.toLowerCase(),
-        label: formData.baseUnitLabel,
-        precision: 1,
-      },
-      onHandQtyBase: Number(formData.onHandQtyBase),
-      costPerBaseUnit: Number(formData.costPerBaseUnit),
-      isActive: formData.isActive,
-      isFeatured: formData.isFeatured,
-      isPromo: formData.isPromo,
-      promoBadge: formData.promoBadge.trim() || undefined,
-      saleOptions: formData.saleOptions,
-    });
+    try {
+      const payload = {
+        id: editingProduct ? editingProduct.id : undefined,
+        name: formData.name.trim(),
+        categoryId: formData.categoryId,
+        brand: formData.brand.trim() || undefined,
+        shortDescription: formData.shortDescription.trim(),
+        description: formData.description.trim(),
+        imageUrls: formData.imageUrl.trim() ? [formData.imageUrl.trim()] : undefined,
+        baseUnit: {
+          code: formData.baseUnitCode.toLowerCase(),
+          label: formData.baseUnitLabel,
+          precision: 1,
+        },
+        onHandQtyBase: Number(formData.onHandQtyBase),
+        costPerBaseUnit: Number(formData.costPerBaseUnit),
+        reorderThreshold: Number(formData.reorderThreshold),
+        isActive: formData.isActive,
+        isFeatured: formData.isFeatured,
+        isPromo: formData.isPromo,
+        promoBadge: formData.promoBadge.trim() || undefined,
+        saleOptions: formData.saleOptions,
+      };
 
-    setIsModalOpen(false);
-    refreshList();
+      await firebaseProductService.saveProduct(payload, !!editingProduct);
+      storeService.saveProduct(payload);
+
+      toast.success(
+        editingProduct
+          ? `Produk "${formData.name}" berhasil diperbarui di Firestore.`
+          : `Produk "${formData.name}" berhasil ditambahkan ke Firestore.`
+      );
+
+      setIsModalOpen(false);
+      await refreshList();
+    } catch (err: any) {
+      toast.error(`Gagal menyimpan produk: ${err.message || 'Izin ditolak'}`);
+    }
   };
 
   const filtered = products.filter((p) => {
@@ -186,14 +290,50 @@ export const AdminProducts: React.FC = () => {
           </p>
         </div>
 
-        <Link
-          to="/admin/produk/tambah"
-          className="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs flex items-center gap-1.5 transition-colors shadow-xs self-start sm:self-auto"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Tambah Produk Baru</span>
-        </Link>
+        <div className="flex items-center gap-2 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={handleSyncSeedToFirestore}
+            disabled={isSyncing}
+            className="px-3.5 py-2.5 rounded-xl border border-emerald-600/40 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 font-bold text-xs flex items-center gap-1.5 transition-colors shadow-xs disabled:opacity-60"
+            title="Migrasi data seed bawaan ke Firestore secara idempoten"
+          >
+            <Database className="w-4 h-4" />
+            <span>{isSyncing ? 'Memigrasikan...' : 'Migrasi Seed ke Firestore'}</span>
+          </button>
+
+          <Link
+            to="/admin/produk/tambah"
+            className="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs flex items-center gap-1.5 transition-colors shadow-xs"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Tambah Produk Baru</span>
+          </Link>
+        </div>
       </div>
+
+      {/* Banner Firestore Kosong */}
+      {products.length === 0 && !loading && (
+        <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+          <div className="flex items-center gap-2.5 text-amber-800 dark:text-amber-300">
+            <AlertCircle className="w-5 h-5 shrink-0" />
+            <div>
+              <p className="font-bold">Basis Data Katalog Firestore Masih Kosong</p>
+              <p className="text-[11px] text-amber-700 dark:text-amber-400 mt-0.5">
+                Belum ada produk tersimpan di Firestore. Klik tombol migrasi untuk mengisi 10 produk dan 7 kategori standar Warung Pojok secara idempoten.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={handleSyncSeedToFirestore}
+            disabled={isSyncing}
+            className="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold shrink-0 transition-colors"
+          >
+            {isSyncing ? 'Memproses...' : 'Jalankan Migrasi Sekarang'}
+          </button>
+        </div>
+      )}
 
       {/* Filter / Search Bar */}
       <div className="flex flex-col sm:flex-row gap-3">

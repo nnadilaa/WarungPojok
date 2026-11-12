@@ -1,0 +1,384 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Profil pengguna pelanggan atau admin",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "ID unik pengguna dari Firebase Auth" },
+        "name": { "type": "string", "description": "Nama lengkap pengguna" },
+        "email": { "type": "string", "format": "email", "description": "Alamat email terdaftar" },
+        "phone": { "type": "string", "description": "Nomor kontak WhatsApp pengguna" },
+        "role": { "type": "string", "enum": ["customer", "admin"], "description": "Peran hak akses sistem" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Waktu pendaftaran akun" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Waktu perubahan profil terakhir" }
+      },
+      "required": ["uid", "name", "email", "role", "createdAt"]
+    },
+    "Address": {
+      "title": "Address",
+      "description": "Alamat pengiriman tersimpan milik pelanggan",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "recipientName": { "type": "string" },
+        "phone": { "type": "string" },
+        "label": { "type": "string" },
+        "province": { "type": "string" },
+        "city": { "type": "string" },
+        "district": { "type": "string" },
+        "subdistrict": { "type": "string" },
+        "postalCode": { "type": "string" },
+        "streetDetails": { "type": "string" },
+        "isDefault": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "recipientName", "phone", "streetDetails"]
+    },
+    "Favorite": {
+      "title": "Favorite",
+      "description": "Daftar produk favorit pelanggan",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "productId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "productId", "createdAt"]
+    },
+    "CartItem": {
+      "title": "CartItem",
+      "description": "Item keranjang belanja pelanggan berisi referensi produk dan opsi jual",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string", "maxLength": 64, "description": "ID referensi produk katalog" },
+        "saleOptionId": { "type": "string", "maxLength": 64, "description": "ID referensi opsi jual produk" },
+        "quantity": { "type": "number", "description": "Jumlah opsi jual yang dipilih (> 0 dan <= 1000)" },
+        "customNote": { "type": "string", "maxLength": 200, "description": "Catatan khusus pembeli untuk item ini" },
+        "createdAt": { "type": "string", "description": "Waktu item ditambahkan ke keranjang" },
+        "updatedAt": { "type": "string", "description": "Waktu pembaruan item keranjang terakhir" }
+      },
+      "required": ["productId", "saleOptionId", "quantity", "createdAt", "updatedAt"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "Notifikasi pesanan dan promo toko",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "type": { "type": "string", "enum": ["order", "payment", "shipping", "promo", "price"] },
+        "isRead": { "type": "boolean" },
+        "linkUrl": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "message", "type", "isRead", "createdAt"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Kategori produk sembako",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "slug": { "type": "string" },
+        "iconName": { "type": "string" },
+        "description": { "type": "string" },
+        "productCount": { "type": "number" },
+        "isActive": { "type": "boolean" },
+        "sortOrder": { "type": "number" }
+      },
+      "required": ["id", "name", "slug", "isActive", "sortOrder"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Katalog produk sembako dan persediaan",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "slug": { "type": "string" },
+        "categoryId": { "type": "string" },
+        "brand": { "type": "string" },
+        "shortDescription": { "type": "string" },
+        "description": { "type": "string" },
+        "imageUrls": { "type": "array" },
+        "baseUnit": { "type": "object" },
+        "onHandQtyBase": { "type": "number" },
+        "reservedQtyBase": { "type": "number" },
+        "saleOptions": { "type": "array" },
+        "isActive": { "type": "boolean" },
+        "isFeatured": { "type": "boolean" },
+        "isPromo": { "type": "boolean" },
+        "promoBadge": { "type": "string" },
+        "rating": { "type": "number" },
+        "reviewCount": { "type": "number" },
+        "soldCount": { "type": "number" },
+        "storageInstruction": { "type": "string" },
+        "composition": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" },
+        "lastCommittedOrderId": { "type": "string" },
+        "lastMovementId": { "type": "string" }
+      },
+      "required": ["id", "name", "slug", "categoryId", "baseUnit", "onHandQtyBase", "saleOptions", "isActive", "createdAt", "updatedAt"]
+    },
+    "StockMovement": {
+      "title": "StockMovement",
+      "description": "Buku besar mutasi persediaan fisik",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "productId": { "type": "string" },
+        "productName": { "type": "string" },
+        "movementType": { "type": "string", "enum": ["purchase_in", "manual_out", "adjustment", "sale_commit"] },
+        "quantityBase": { "type": "number" },
+        "beforeOnHand": { "type": "number" },
+        "afterOnHand": { "type": "number" },
+        "referenceType": { "type": "string" },
+        "referenceId": { "type": "string" },
+        "reason": { "type": "string" },
+        "actorUid": { "type": "string" },
+        "actorName": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "productId", "productName", "movementType", "quantityBase", "beforeOnHand", "afterOnHand", "referenceType", "referenceId", "createdAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Dokumen transaksi pesanan pelanggan",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "orderNumber": { "type": "string" },
+        "customerUid": { "type": "string" },
+        "customerSnapshot": { "type": "object" },
+        "fulfillmentType": { "type": "string", "enum": ["delivery", "pickup"] },
+        "deliveryAddress": { "type": "string" },
+        "customerNote": { "type": "string" },
+        "couponCode": { "type": "string" },
+        "items": { "type": "array" },
+        "subtotal": { "type": "number" },
+        "discountTotal": { "type": "number" },
+        "deliveryFee": { "type": "number" },
+        "packagingFee": { "type": "number" },
+        "grandTotal": { "type": "number" },
+        "paymentMethod": { "type": "string" },
+        "paymentStatus": { "type": "string", "enum": ["pending", "paid_simulated", "cancelled", "expired"] },
+        "orderStatus": { "type": "string", "enum": ["awaiting_confirmation", "processing", "ready_for_pickup", "delivering", "completed", "cancelled"] },
+        "financialVerificationStatus": { "type": "string", "enum": ["unverified", "verified_by_admin", "rejected"] },
+        "stockCommitmentStatus": { "type": "string", "enum": ["uncommitted", "committed"] },
+        "isSimulated": { "type": "boolean" },
+        "createdAt": { "type": "string" },
+        "expiresAt": { "type": "string" },
+        "paidAt": { "type": "string" },
+        "cancelledAt": { "type": "string" },
+        "verifiedAt": { "type": "string" },
+        "completedAt": { "type": "string" }
+      },
+      "required": ["id", "orderNumber", "customerUid", "customerSnapshot", "fulfillmentType", "items", "subtotal", "discountTotal", "deliveryFee", "packagingFee", "grandTotal", "paymentMethod", "paymentStatus", "orderStatus", "financialVerificationStatus", "stockCommitmentStatus", "isSimulated", "createdAt", "expiresAt"]
+    },
+    "VerifiedItem": {
+      "title": "VerifiedItem",
+      "description": "Item pesanan terverifikasi yang siap berkomitmen stok fisik",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string" },
+        "orderId": { "type": "string" },
+        "productName": { "type": "string" },
+        "baseQty": { "type": "number" },
+        "unitPrice": { "type": "number" },
+        "status": { "type": "string", "enum": ["approved", "committed", "reversed"] },
+        "approvedAt": { "type": "string" },
+        "committedAt": { "type": "string" },
+        "reversedAt": { "type": "string" }
+      },
+      "required": ["productId", "orderId", "productName", "baseQty", "unitPrice", "status", "approvedAt"]
+    },
+    "ReviewableProduct": {
+      "title": "ReviewableProduct",
+      "description": "Tiket hak ulasan produk bagi pembeli terverifikasi",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string" },
+        "productId": { "type": "string" },
+        "customerUid": { "type": "string" },
+        "eligibleAt": { "type": "string" }
+      },
+      "required": ["orderId", "productId", "customerUid", "eligibleAt"]
+    },
+    "OrderAccounting": {
+      "title": "OrderAccounting",
+      "description": "Snapshot HPP dan modal historis pesanan untuk laporan laba kotor",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string" },
+        "calculatedAt": { "type": "string" },
+        "totalHpp": { "type": "number" },
+        "isFinal": { "type": "boolean" }
+      },
+      "required": ["orderId", "calculatedAt", "totalHpp", "isFinal"]
+    },
+    "Review": {
+      "title": "Review",
+      "description": "Ulasan dan rating kepuasan produk oleh pembeli",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string" },
+        "productId": { "type": "string" },
+        "userId": { "type": "string" },
+        "rating": { "type": "number" },
+        "comment": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["orderId", "productId", "userId", "rating", "comment"]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "Catatan pengeluaran operasional toko sembako",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "category": { "type": "string" },
+        "description": { "type": "string" },
+        "amount": { "type": "number" },
+        "expenseDate": { "type": "string" },
+        "note": { "type": "string" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "category", "description", "amount", "expenseDate", "createdBy", "createdAt"]
+    },
+    "PriceHistory": {
+      "title": "PriceHistory",
+      "description": "Riwayat perubahan harga jual produk",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "productId": { "type": "string" },
+        "productName": { "type": "string" },
+        "unitLabel": { "type": "string" },
+        "oldPrice": { "type": "number" },
+        "newPrice": { "type": "number" },
+        "changeAmount": { "type": "number" },
+        "changeDirection": { "type": "string", "enum": ["up", "down"] },
+        "effectiveDate": { "type": "string" },
+        "note": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "productId", "productName", "oldPrice", "newPrice", "changeAmount", "changeDirection", "effectiveDate", "createdAt"]
+    },
+    "StoreSettings": {
+      "title": "StoreSettings",
+      "description": "Pengaturan informasi toko dan kontak",
+      "type": "object",
+      "properties": {
+        "storeName": { "type": "string" },
+        "tagline": { "type": "string" },
+        "address": { "type": "string" },
+        "mapUrl": { "type": "string" },
+        "whatsappNumber": { "type": "string" },
+        "openingHours": { "type": "string" },
+        "deliveryAreaDescription": { "type": "string" },
+        "deliveryFee": { "type": "number" },
+        "freeDeliveryThreshold": { "type": "number" },
+        "announcementText": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["storeName", "whatsappNumber", "updatedAt"]
+    },
+    "Promotion": {
+      "title": "Promotion",
+      "description": "Data kupon promosi dan diskon",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "code": { "type": "string" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "discountType": { "type": "string", "enum": ["percentage", "fixed"] },
+        "discountValue": { "type": "number" },
+        "minPurchase": { "type": "number" },
+        "maxDiscount": { "type": "number" },
+        "isActive": { "type": "boolean" }
+      },
+      "required": ["id", "code", "name", "discountType", "discountValue", "minPurchase", "isActive"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Dokumen profil pengguna"
+    },
+    "/users/{userId}/addresses/{addressId}": {
+      "schema": { "$ref": "#/entities/Address" },
+      "description": "Subkoleksi alamat pengiriman pelanggan"
+    },
+    "/users/{userId}/cart/{cartItemId}": {
+      "schema": { "$ref": "#/entities/CartItem" },
+      "description": "Subkoleksi item keranjang belanja milik pelanggan"
+    },
+    "/users/{userId}/favorites/{favoriteId}": {
+      "schema": { "$ref": "#/entities/Favorite" },
+      "description": "Subkoleksi bookmark produk favorit pelanggan"
+    },
+    "/users/{userId}/notifications/{notifId}": {
+      "schema": { "$ref": "#/entities/Notification" },
+      "description": "Subkoleksi notifikasi pengguna"
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Kategori produk sembako publik"
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Katalog produk dan stok persediaan"
+    },
+    "/stock_movements/{movementId}": {
+      "schema": { "$ref": "#/entities/StockMovement" },
+      "description": "Buku besar mutasi fisik barang masuk, keluar, dan komitmen penjualan"
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Pesanan pelanggan dengan validasi siklus status"
+    },
+    "/orders/{orderId}/verifiedItems/{productId}": {
+      "schema": { "$ref": "#/entities/VerifiedItem" },
+      "description": "Item terverifikasi admin untuk komitmen/reversal stok"
+    },
+    "/orders/{orderId}/reviewableProducts/{productId}": {
+      "schema": { "$ref": "#/entities/ReviewableProduct" },
+      "description": "Tiket hak ulasan pembeli setelah order selesai"
+    },
+    "/orders/{orderId}/accounting/{docId}": {
+      "schema": { "$ref": "#/entities/OrderAccounting" },
+      "description": "Snapshot HPP privat admin untuk laporan laba"
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/Review" },
+      "description": "Ulasan publik produk bertiket"
+    },
+    "/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/Expense" },
+      "description": "Catatan pengeluaran operasional toko"
+    },
+    "/price_histories/{historyId}": {
+      "schema": { "$ref": "#/entities/PriceHistory" },
+      "description": "Riwayat harga produk"
+    },
+    "/store_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/StoreSettings" },
+      "description": "Pengaturan informasi toko"
+    },
+    "/promotions/{promoId}": {
+      "schema": { "$ref": "#/entities/Promotion" },
+      "description": "Kupon promo"
+    }
+  }
+}

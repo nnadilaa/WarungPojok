@@ -37,7 +37,7 @@ export const Navbar: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { itemCount } = useCart();
-  const { currentUser, isAuthenticated, isAdmin, logout, quickSwitchUser } = useAuth();
+  const { currentUser, isAuthenticated, isAdmin, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -179,16 +179,12 @@ export const Navbar: React.FC = () => {
     }
   };
 
-  const handleSwitchShowcaseRole = (targetRole: 'admin' | 'customer') => {
-    quickSwitchUser(targetRole);
+  const handleSwitchShowcaseRole = async (targetRole: 'admin' | 'customer') => {
     setUserDropdownOpen(false);
     setMobileAccountOpen(false);
     setMobileMenuOpen(false);
-    if (targetRole === 'admin') {
-      navigate('/admin', { replace: true });
-    } else {
-      navigate('/', { replace: true });
-    }
+    await logout();
+    navigate(`/masuk?demo=${targetRole}`, { replace: true });
   };
 
   return (

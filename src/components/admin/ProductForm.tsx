@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { Product, SaleOption, Category } from '../../types';
 import { storeService } from '../../services/storeService';
+import { firebaseProductService } from '../../services/firebase';
 import { formatRupiah } from '../../utils';
 import { useToast } from '../../contexts/ToastContext';
 
@@ -63,6 +64,7 @@ export const ProductForm: React.FC<ProductFormProps> = ({
 
   // Harga & Modal
   const [costPerBaseUnit, setCostPerBaseUnit] = useState(initialProduct?.costPerBaseUnit ?? 5000);
+  const [reorderThreshold, setReorderThreshold] = useState(initialProduct?.reorderThreshold ?? 15);
   const [defaultPrice, setDefaultPrice] = useState(
     initialProduct?.saleOptions[0]?.price ?? 6500
   );
@@ -199,7 +201,7 @@ export const ProductForm: React.FC<ProductFormProps> = ({
     });
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validate()) {
       toast.error('Mohon periksa kembali formulir produk yang bertanda merah.');
@@ -229,13 +231,40 @@ export const ProductForm: React.FC<ProductFormProps> = ({
         });
       }
 
+      await firebaseProductService.saveProduct(
+        {
+          id: initialProduct?.id,
+          name: name.trim(),
+          categoryId,
+          brand: brand.trim() || undefined,
+          shortDescription: shortDescription.trim(),
+          description: description.trim() || shortDescription.trim() || `${name.trim()} kualitas terjamin untuk kebutuhan dapur keluarga.`,
+          imageUrls: [imageUrl.trim()],
+          baseUnit: {
+            code: baseUnitCode.trim().toLowerCase(),
+            label: baseUnitLabel.trim(),
+            precision: Number(baseUnitPrecision) || 1,
+          },
+          onHandQtyBase: Number(onHandQtyBase),
+          costPerBaseUnit: Number(costPerBaseUnit),
+          reorderThreshold: Number(reorderThreshold) || 15,
+          isActive,
+          isFeatured,
+          isPromo: enablePaketHemat || !!defaultOriginalPrice,
+          promoBadge: enablePaketHemat ? paketBadge : (defaultOriginalPrice ? 'Promo Murah' : undefined),
+          saleOptions: finalSaleOptions,
+        },
+        isEditMode
+      );
+
+      // Sinkronkan juga cache lokal
       storeService.saveProduct({
         id: initialProduct?.id,
         name: name.trim(),
         categoryId,
         brand: brand.trim() || undefined,
         shortDescription: shortDescription.trim(),
-        description: description.trim() || shortDescription.trim() || `${name.trim()} kualitas terjamin untuk kebutuhan dapur keluarga.`,
+        description: description.trim() || shortDescription.trim(),
         imageUrls: [imageUrl.trim()],
         baseUnit: {
           code: baseUnitCode.trim().toLowerCase(),
@@ -244,6 +273,7 @@ export const ProductForm: React.FC<ProductFormProps> = ({
         },
         onHandQtyBase: Number(onHandQtyBase),
         costPerBaseUnit: Number(costPerBaseUnit),
+        reorderThreshold: Number(reorderThreshold) || 15,
         isActive,
         isFeatured,
         isPromo: enablePaketHemat || !!defaultOriginalPrice,
@@ -253,8 +283,8 @@ export const ProductForm: React.FC<ProductFormProps> = ({
 
       toast.success(
         isEditMode
-          ? `Produk "${name}" berhasil diperbarui.`
-          : `Produk "${name}" berhasil ditambahkan ke katalog.`
+          ? `Produk "${name}" berhasil diperbarui di Firestore.`
+          : `Produk "${name}" berhasil ditambahkan ke katalog Firestore.`
       );
 
       navigate('/admin/produk');

@@ -19,6 +19,7 @@ import {
   ChevronLeft
 } from 'lucide-react';
 import { storeService } from '../../services/storeService';
+import { firebaseOrderService } from '../../services/firebase';
 import { formatRupiah, formatDate } from '../../utils';
 import { Order, OrderStatus } from '../../types';
 import { OrderProgressTracker } from '../../components/order/OrderProgressTracker';
@@ -39,6 +40,40 @@ export const PaymentPage: React.FC = () => {
   const [actionMessage, setActionMessage] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
 
+  // Subscribe to real-time Firestore order updates with fallback
+  useEffect(() => {
+    if (!orderId) return;
+
+    let isCancelled = false;
+    // Initial fetch from Firestore
+    firebaseOrderService.getOrderById(orderId).then((fsOrder) => {
+      if (!isCancelled && fsOrder) {
+        setOrder(fsOrder);
+      }
+    }).catch(() => {});
+
+    const unsub = firebaseOrderService.subscribeOrder(
+      orderId,
+      (fsOrder) => {
+        if (!isCancelled && fsOrder) {
+          setOrder(fsOrder);
+        }
+      },
+      () => {
+        // Fallback to local store
+        if (!isCancelled) {
+          const localOrder = storeService.getOrderById(orderId);
+          if (localOrder) setOrder(localOrder);
+        }
+      }
+    );
+
+    return () => {
+      isCancelled = true;
+      unsub();
+    };
+  }, [orderId]);
+
   // Poll & Countdown timer calculation
   useEffect(() => {
     if (!order) return;
@@ -51,10 +86,11 @@ export const PaymentPage: React.FC = () => {
       if (diff <= 0) {
         setTimeLeft({ minutes: 0, seconds: 0 });
         if (order.paymentStatus === 'pending') {
-          // Trigger on-demand expiration
+          // Trigger lazy on-demand expiration
+          firebaseOrderService.checkAndExpireOrder(order.id).catch(() => {});
           storeService.checkAndExpireOrdersOnDemand();
           const refreshed = storeService.getOrderById(order.id);
-          setOrder(refreshed);
+          if (refreshed) setOrder(refreshed);
         }
       } else {
         const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
@@ -89,29 +125,46 @@ export const PaymentPage: React.FC = () => {
     );
   }
 
-  const handleSimulatePaymentSuccess = () => {
+  const handleSimulatePaymentSuccess = async () => {
+    if (!order) return;
     setIsProcessing(true);
-    const res = storeService.simulatePaymentSuccess(order.id, 'Pembeli (Showcase PKL)');
-    setIsProcessing(false);
+    setActionMessage('');
 
-    if (res.success && res.order) {
-      setOrder({ ...res.order });
-      setActionMessage('Simulasi pembayaran berhasil! Stok fisik telah dikurangkan dan status pesanan aktif.');
-    } else {
-      setActionMessage(res.message);
+    try {
+      await firebaseOrderService.simulatePayment(order.id);
+      setActionMessage('Simulasi pembayaran berhasil dikirim! Menunggu konfirmasi & verifikasi admin toko.');
+    } catch (fsErr: any) {
+      // Fallback for demo local orders
+      const res = storeService.simulatePaymentSuccess(order.id, 'Pembeli (Showcase PKL)');
+      if (res.success && res.order) {
+        setOrder({ ...res.order });
+        setActionMessage('Simulasi pembayaran berhasil! Menunggu konfirmasi admin toko.');
+      } else {
+        setActionMessage(fsErr.message || res.message);
+      }
+    } finally {
+      setIsProcessing(false);
     }
   };
 
-  const handleCancelOrder = () => {
+  const handleCancelOrder = async () => {
+    if (!order) return;
     setIsProcessing(true);
-    const res = storeService.cancelOrder(order.id, 'Dibatalkan oleh pembeli di halaman simulasi', 'Pembeli');
-    setIsProcessing(false);
+    setActionMessage('');
 
-    if (res.success && res.order) {
-      setOrder({ ...res.order });
-      setActionMessage('Pesanan berhasil dibatalkan. Reservasi stok telah dilepaskan kembali ke katalog.');
-    } else {
-      setActionMessage(res.message);
+    try {
+      await firebaseOrderService.cancelOrder(order.id);
+      setActionMessage('Pesanan berhasil dibatalkan oleh pembeli.');
+    } catch (fsErr: any) {
+      const res = storeService.cancelOrder(order.id, 'Dibatalkan oleh pembeli di halaman simulasi', 'Pembeli');
+      if (res.success && res.order) {
+        setOrder({ ...res.order });
+        setActionMessage('Pesanan berhasil dibatalkan.');
+      } else {
+        setActionMessage(fsErr.message || res.message);
+      }
+    } finally {
+      setIsProcessing(false);
     }
   };
 

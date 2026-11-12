@@ -85,7 +85,7 @@ const GroceryVectorIllustration: React.FC<{ className?: string }> = ({ className
 export const AuthPage: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { login, register, quickSwitchUser } = useAuth();
+  const { login, register } = useAuth();
 
   // Mode is 'daftar' if pathname is /daftar or param has mode=daftar
   const isRegisterInitial = location.pathname === '/daftar' || location.search.includes('mode=daftar');
@@ -192,35 +192,44 @@ export const AuthPage: React.FC = () => {
     }
 
     setLoading(true);
+    const destination = (location.state as any)?.from?.pathname || '/';
+
     try {
       if (isRegister) {
         const res = await register(name, emailOrPhone, phone, password);
         if (res.success) {
-          navigate('/');
+          navigate(destination);
         } else {
           setGlobalError(res.message);
         }
       } else {
         const res = await login(emailOrPhone, password);
         if (res.success) {
-          navigate('/');
+          navigate(destination);
         } else {
           setGlobalError(res.message);
         }
       }
     } catch (err: any) {
-      setGlobalError(err.message || 'Terjadi kesalahan sistem.');
+      setGlobalError(err.message || 'Terjadi kendala saat memproses autentikasi.');
     } finally {
       setLoading(false);
     }
   };
 
   const handleQuickDemo = (role: 'customer' | 'admin') => {
-    quickSwitchUser(role);
+    setGlobalError('');
+    setFieldErrors({});
+    setIsRegister(false);
+
     if (role === 'admin') {
-      navigate('/admin');
+      setEmailOrPhone('admin@warungpojok.test');
+      setPassword('');
+      setGlobalError('Email admin (admin@warungpojok.test) telah diisikan. Masukkan kata sandi administrator Anda untuk masuk.');
     } else {
-      navigate('/');
+      setEmailOrPhone('nadila@warung.test');
+      setPassword('');
+      setGlobalError('Email pembeli (nadila@warung.test) telah diisikan. Masukkan kata sandi akun Anda untuk masuk.');
     }
   };
 

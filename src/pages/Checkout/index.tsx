@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { 
   Truck, 
@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useCart } from '../../contexts/CartContext';
 import { useAuth } from '../../contexts/AuthContext';
+import { firebaseProductService, firebaseOrderService } from '../../services/firebase';
 import { storeService } from '../../services/storeService';
 import { addressService } from '../../services/addressService';
 import { formatRupiah } from '../../utils';
@@ -64,7 +65,23 @@ export const CheckoutPage: React.FC = () => {
   const [customerNote, setCustomerNote] = useState('Mohon diantar sebelum jam makan siang.');
   const [agreedDemo, setAgreedDemo] = useState(true);
   const [errorMessage, setErrorMessage] = useState('');
+  const [readinessSuccess, setReadinessSuccess] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const persistentOrderIdRef = useRef<string>(
+    typeof window !== 'undefined' && window.sessionStorage && window.sessionStorage.getItem('wp_active_checkout_order_id')
+      ? (window.sessionStorage.getItem('wp_active_checkout_order_id') as string)
+      : (() => {
+          const newId = `ord-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`;
+          if (typeof window !== 'undefined' && window.sessionStorage) {
+            try {
+              window.sessionStorage.setItem('wp_active_checkout_order_id', newId);
+            } catch {
+              // ignore
+            }
+          }
+          return newId;
+        })()
+  );
   const [paymentCategory, setPaymentCategory] = useState<'qris' | 'cod' | 'bank_transfer'>('qris');
   const [selectedBank, setSelectedBank] = useState<string>('bca');
 
@@ -104,9 +121,21 @@ export const CheckoutPage: React.FC = () => {
   const effectiveDeliveryFee = fulfillmentType === 'pickup' ? 0 : deliveryFee;
   const finalGrandTotal = Math.max(0, subtotal - (discountTotal || 0) + effectiveDeliveryFee + packagingFee);
 
-  const handleCheckoutSubmit = (e: React.FormEvent) => {
+  const handleCheckoutSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage('');
+    setReadinessSuccess('');
+
+    if (!currentUser?.uid) {
+      setErrorMessage('Anda harus masuk/login terlebih dahulu untuk membuat pesanan.');
+      navigate('/masuk?redirect=/checkout');
+      return;
+    }
+
+    if (items.length === 0) {
+      setErrorMessage('Keranjang belanja Anda masih kosong.');
+      return;
+    }
 
     if (!name.trim()) {
       setErrorMessage('Nama pemesan wajib diisi.');
@@ -137,59 +166,40 @@ export const CheckoutPage: React.FC = () => {
         ? 'cod_simulated' 
         : 'bank_transfer_simulated';
 
-    // Build order items snapshots safely
-    const orderItems: OrderItem[] = items.map((item: any) => {
-      const liveProduct = storeService.getProductById(item.productId);
-      const price = item.optionSnapshot?.price || 0;
-      const qty = item.quantity || 1;
-      return {
-        productId: item.productId,
-        productNameSnapshot: item.productSnapshot?.name || 'Produk Sembako',
-        productSlugSnapshot: item.productSnapshot?.slug || item.productId,
-        imageUrlSnapshot: item.productSnapshot?.imageUrl || '',
-        optionId: item.optionId,
-        optionLabelSnapshot: item.optionSnapshot?.label || 'Satuan',
-        baseQty: item.optionSnapshot?.baseQty || 1,
-        quantity: qty,
-        unitPriceSnapshot: price,
-        costPerBaseUnitSnapshot: liveProduct?.costPerBaseUnit || 5000,
-        lineTotal: price * qty,
-        customNote: item.customNote || undefined,
-      };
-    });
+    try {
+      const createdOrder = await firebaseOrderService.createOrder({
+        orderId: persistentOrderIdRef.current,
+        customerUid: currentUser.uid,
+        customerSnapshot: {
+          name: name.trim(),
+          email: email.trim() || currentUser.email || `${phone.replace(/[^0-9]/g, '')}@pembeli.warungpojok`,
+          phone: phone.trim(),
+        },
+        fulfillmentType,
+        deliveryAddress: fulfillmentType === 'delivery' ? deliveryAddress.trim() : undefined,
+        customerNote: customerNote.trim() || undefined,
+        couponCode: couponCode || undefined,
+        paymentMethod,
+        cartItems: items,
+      });
 
-    const result = storeService.createOrder({
-      customerUid: (currentUser as any)?.uid || (currentUser as any)?.id || `guest-${Date.now()}`,
-      customerSnapshot: {
-        name: name.trim(),
-        email: email.trim() || `${phone.replace(/[^0-9]/g, '')}@pembeli.warungpojok`,
-        phone: phone.trim(),
-      },
-      fulfillmentType,
-      deliveryAddress: fulfillmentType === 'delivery' ? deliveryAddress.trim() : undefined,
-      customerNote: customerNote.trim() || undefined,
-      items: orderItems,
-      subtotal,
-      discountTotal,
-      couponCode: couponCode || undefined,
-      deliveryFee: effectiveDeliveryFee,
-      packagingFee,
-      grandTotal: finalGrandTotal,
-      paymentMethod,
-    });
+      // Clear cart locally as well
+      clearCart();
+      if (typeof window !== 'undefined' && window.sessionStorage) {
+        try {
+          window.sessionStorage.removeItem('wp_active_checkout_order_id');
+        } catch {
+          // ignore
+        }
+      }
+      setIsSubmitting(false);
 
-    setIsSubmitting(false);
-
-    if (!result.success || !result.order) {
-      setErrorMessage(result.message);
-      return;
+      // Navigate to simulated payment screen
+      navigate(`/pembayaran/${createdOrder.id}`);
+    } catch (err) {
+      setIsSubmitting(false);
+      setErrorMessage(err instanceof Error ? err.message : String(err));
     }
-
-    // Clear cart on successful order creation and stock reservation
-    clearCart();
-
-    // Navigate to simulated payment screen
-    navigate(`/pembayaran/${result.order.id}`);
   };
 
   return (
@@ -225,6 +235,13 @@ export const CheckoutPage: React.FC = () => {
         <div className="p-4 rounded-2xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900 text-red-700 dark:text-red-300 text-xs flex items-center gap-2 shadow-xs">
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{errorMessage}</span>
+        </div>
+      )}
+
+      {readinessSuccess && (
+        <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 text-xs flex items-center gap-2 shadow-xs">
+          <ShieldCheck className="w-5 h-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+          <span>{readinessSuccess}</span>
         </div>
       )}
 
