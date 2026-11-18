@@ -304,7 +304,7 @@ export const SalesRevenueChart: React.FC<SalesRevenueChartProps> = ({
         {/* Floating Tooltip HTML Overlay */}
         {activePoint && hoveredIndex !== null && (
           <div
-            className="absolute z-20 pointer-events-none transform -translate-x-1/2 -translate-y-full mb-3 px-3.5 py-2.5 bg-stone-900/95 dark:bg-stone-800/95 text-white rounded-2xl shadow-xl border border-stone-700 backdrop-blur-xs text-xs space-y-1 animate-fade-in"
+            className="absolute z-20 pointer-events-none transform -translate-x-1/2 -translate-y-full mb-3 px-3.5 py-2.5 bg-stone-900/95 dark:bg-stone-800/95 text-white rounded-2xl shadow-xl border border-stone-700 backdrop-blur-xs text-xs space-y-1 wp-fade-in"
             style={{
               left: `${(getX(hoveredIndex) / width) * 100}%`,
               top: `${(getYRevenue(activePoint.revenue) / height) * 100}%`,

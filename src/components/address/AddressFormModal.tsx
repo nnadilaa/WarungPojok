@@ -12,6 +12,7 @@ import {
   AlertCircle 
 } from 'lucide-react';
 import { SavedAddress } from '../../types';
+import { useAnimatedPresence } from '../../hooks/useAnimatedPresence';
 
 interface AddressFormModalProps {
   isOpen: boolean;
@@ -41,6 +42,17 @@ export const AddressFormModal: React.FC<AddressFormModalProps> = ({
   const [isDefault, setIsDefault] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const { shouldRender, isClosing } = useAnimatedPresence(isOpen, 190);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !isSubmitting) onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, isSubmitting, onClose]);
 
   useEffect(() => {
     if (initialData) {
@@ -76,7 +88,7 @@ export const AddressFormModal: React.FC<AddressFormModalProps> = ({
     setErrorMsg('');
   }, [initialData, isOpen]);
 
-  if (!isOpen) return null;
+  if (!shouldRender) return null;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -129,7 +141,11 @@ export const AddressFormModal: React.FC<AddressFormModalProps> = ({
 
   const modalContent = (
     <div 
-      className="fixed inset-0 flex items-center justify-center p-4 bg-stone-900/65 dark:bg-black/80 backdrop-blur-xs overflow-y-auto animate-in fade-in duration-200"
+      role="dialog"
+      aria-modal="true"
+      className={`fixed inset-0 flex items-center justify-center p-4 bg-stone-900/65 dark:bg-black/80 backdrop-blur-xs overflow-y-auto ${
+        isClosing ? 'wp-backdrop-exit' : 'wp-backdrop-enter'
+      }`}
       style={{
         position: 'fixed',
         top: 0,
@@ -141,10 +157,12 @@ export const AddressFormModal: React.FC<AddressFormModalProps> = ({
         alignItems: 'center',
         justifyContent: 'center',
       }}
-      onClick={!isSubmitting ? onClose : undefined}
+      onClick={!isSubmitting && !isClosing ? onClose : undefined}
     >
       <div 
-        className="relative w-full max-w-xl bg-white dark:bg-[#15201d] rounded-3xl p-6 sm:p-8 border border-stone-200/90 dark:border-stone-800 shadow-2xl my-auto space-y-6 animate-in zoom-in-95 duration-150"
+        className={`relative w-full max-w-xl bg-white dark:bg-[#15201d] rounded-3xl p-6 sm:p-8 border border-stone-200/90 dark:border-stone-800 shadow-2xl my-auto space-y-6 wp-theme-surface ${
+          isClosing ? 'wp-modal-exit' : 'wp-modal-enter'
+        }`}
         style={{
           width: 'calc(100% - 32px)',
           maxWidth: '576px',

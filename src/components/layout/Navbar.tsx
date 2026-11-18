@@ -238,7 +238,7 @@ export const Navbar: React.FC = () => {
 
               {/* Desktop Live Suggestions Dropdown */}
               {isSearchOpen && (
-                <div className="absolute left-0 right-0 mt-2 bg-white dark:bg-stone-900 rounded-2xl shadow-xl border border-stone-200 dark:border-stone-800 py-2 z-50 overflow-hidden animate-in fade-in duration-100">
+                <div className="absolute left-0 right-0 mt-2 bg-white dark:bg-stone-900 rounded-2xl shadow-xl border border-stone-200 dark:border-stone-800 py-2 z-50 overflow-hidden wp-dropdown-enter wp-theme-surface">
                   {searchResults.length > 0 ? (
                     <div>
                       <div className="px-3.5 py-1 text-[11px] font-semibold text-stone-400 dark:text-stone-500 uppercase tracking-wider">
@@ -302,9 +302,9 @@ export const Navbar: React.FC = () => {
                 <Link
                   key={link.path}
                   to={link.path}
-                  className={`transition-colors py-1 ${
+                  className={`wp-nav-link py-1 ${
                     isActive(link.path)
-                      ? 'text-emerald-800 dark:text-emerald-400 font-semibold border-b-2 border-emerald-600'
+                      ? 'wp-nav-link-active text-emerald-800 dark:text-emerald-400 font-semibold'
                       : 'text-stone-600 dark:text-stone-300 hover:text-emerald-700 dark:hover:text-emerald-300'
                   }`}
                 >
@@ -321,10 +321,10 @@ export const Navbar: React.FC = () => {
                 type="button"
                 onClick={toggleTheme}
                 title={theme === 'dark' ? 'Ganti ke Mode Terang' : 'Ganti ke Mode Gelap'}
-                className="p-2 rounded-full text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors"
+                className="p-2 rounded-full text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 wp-btn"
                 aria-label="Toggle theme"
               >
-                {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-stone-600" />}
+                {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-400 transition-transform duration-200" /> : <Moon className="w-4 h-4 text-stone-600 transition-transform duration-200" />}
               </button>
 
               {/* Desktop Notification Bell with Dropdown */}
@@ -337,12 +337,12 @@ export const Navbar: React.FC = () => {
                   type="button"
                   onClick={() => setNotifDropdownOpen(!notifDropdownOpen)}
                   title="Notifikasi"
-                  className="p-2 rounded-full text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors relative"
+                  className="p-2 rounded-full text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 wp-btn relative"
                   aria-label="Notifikasi"
                 >
                   <Bell className="w-4 h-4" />
                   {unreadCount > 0 && (
-                    <span className="absolute top-1 right-1 w-4 h-4 bg-red-500 text-white rounded-full text-[9px] font-bold flex items-center justify-center animate-pulse">
+                    <span className="absolute top-1 right-1 w-4 h-4 bg-red-500 text-white rounded-full text-[9px] font-bold flex items-center justify-center">
                       {unreadCount}
                     </span>
                   )}
@@ -352,7 +352,7 @@ export const Navbar: React.FC = () => {
                 {notifDropdownOpen && (
                   <div 
                     onMouseLeave={() => setNotifDropdownOpen(false)}
-                    className="absolute right-0 sm:right-auto sm:-left-36 mt-2 w-80 sm:w-96 bg-white dark:bg-[#15201d] rounded-2xl shadow-2xl border border-stone-200 dark:border-stone-800 py-2 z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-100"
+                    className="absolute right-0 sm:right-auto sm:-left-36 mt-2 w-80 sm:w-96 bg-white dark:bg-[#15201d] rounded-2xl shadow-2xl border border-stone-200 dark:border-stone-800 py-2 z-50 overflow-hidden wp-dropdown-enter wp-theme-surface"
                   >
                     <div className="px-4 py-2.5 border-b border-stone-100 dark:border-stone-800 flex items-center justify-between">
                       <div className="flex items-center gap-1.5">
@@ -434,7 +434,7 @@ export const Navbar: React.FC = () => {
               {/* Desktop Cart Button */}
               <Link
                 to="/keranjang"
-                className="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-full bg-emerald-800 dark:bg-emerald-700 text-white hover:bg-emerald-900 dark:hover:bg-emerald-600 transition-colors text-xs sm:text-sm font-semibold shadow-sm"
+                className="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-full bg-emerald-800 dark:bg-emerald-700 text-white hover:bg-emerald-900 dark:hover:bg-emerald-600 wp-btn text-xs sm:text-sm font-semibold shadow-sm"
               >
                 <ShoppingBag className="w-4 h-4" />
                 <span>Keranjang</span>
@@ -449,7 +449,7 @@ export const Navbar: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setUserDropdownOpen(!userDropdownOpen)}
-                    className="flex items-center gap-2 px-3 py-1.5 rounded-full border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 text-xs text-stone-800 dark:text-stone-200 transition-colors"
+                    className="flex items-center gap-2 px-3 py-1.5 rounded-full border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 text-xs text-stone-800 dark:text-stone-200 wp-btn"
                   >
                     <div className="w-6 h-6 rounded-full bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300 flex items-center justify-center font-bold text-xs">
                       {currentUser.name.charAt(0)}
@@ -457,11 +457,11 @@ export const Navbar: React.FC = () => {
                     <span className="font-medium max-w-[100px] truncate">
                       {currentUser.name.split(' ')[0]}
                     </span>
-                    <ChevronDown className="w-3.5 h-3.5 text-stone-400" />
+                    <ChevronDown className={`w-3.5 h-3.5 text-stone-400 transition-transform duration-200 ${userDropdownOpen ? 'rotate-180' : ''}`} />
                   </button>
 
                   {userDropdownOpen && (
-                    <div className="absolute right-0 mt-2 w-56 bg-white dark:bg-stone-900 rounded-xl shadow-lg border border-stone-200 dark:border-stone-800 py-1.5 z-50 text-xs animate-in fade-in zoom-in-95 duration-100">
+                    <div className="absolute right-0 mt-2 w-56 bg-white dark:bg-stone-900 rounded-xl shadow-lg border border-stone-200 dark:border-stone-800 py-1.5 z-50 text-xs wp-dropdown-enter wp-theme-surface">
                       <div className="px-3.5 py-2 border-b border-stone-100 dark:border-stone-800">
                         <p className="font-semibold text-stone-900 dark:text-stone-100 truncate">{currentUser.name}</p>
                         <p className="text-[11px] text-stone-500 dark:text-stone-400 truncate">{currentUser.email}</p>
@@ -558,7 +558,7 @@ export const Navbar: React.FC = () => {
               ) : (
                 <Link
                   to="/masuk"
-                  className="px-4 py-1.5 rounded-full border border-emerald-700 dark:border-emerald-500 text-emerald-800 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 text-xs sm:text-sm font-semibold transition-colors"
+                  className="px-4 py-1.5 rounded-full border border-emerald-700 dark:border-emerald-500 text-emerald-800 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 text-xs sm:text-sm font-semibold wp-btn"
                 >
                   Masuk
                 </Link>
@@ -572,7 +572,7 @@ export const Navbar: React.FC = () => {
               {/* Mobile Cart Button */}
               <Link
                 to="/keranjang"
-                className="relative p-2 rounded-full text-stone-700 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors"
+                className="relative p-2 rounded-full text-stone-700 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 wp-btn"
                 aria-label="Keranjang Belanja"
               >
                 <ShoppingBag className="w-5 h-5 text-emerald-800 dark:text-emerald-400" />
@@ -590,7 +590,7 @@ export const Navbar: React.FC = () => {
                   setMobileAccountOpen(!mobileAccountOpen);
                   setMobileMenuOpen(false);
                 }}
-                className={`p-1.5 rounded-full border transition-colors relative ${
+                className={`p-1.5 rounded-full border wp-btn relative ${
                   mobileAccountOpen
                     ? 'border-emerald-600 bg-emerald-50 dark:bg-emerald-950/60'
                     : 'border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-200'
@@ -616,7 +616,7 @@ export const Navbar: React.FC = () => {
                   setMobileMenuOpen(!mobileMenuOpen);
                   setMobileAccountOpen(false);
                 }}
-                className={`p-2 rounded-lg transition-colors ${
+                className={`p-2 rounded-lg wp-btn ${
                   mobileMenuOpen
                     ? 'bg-stone-100 dark:bg-stone-800 text-emerald-700'
                     : 'text-stone-700 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800'
@@ -660,7 +660,7 @@ export const Navbar: React.FC = () => {
 
             {/* Mobile Search Dropdown */}
             {isSearchOpen && (
-              <div className="absolute left-0 right-0 mt-2 bg-white dark:bg-stone-900 rounded-2xl shadow-xl border border-stone-200 dark:border-stone-800 py-2 z-50 overflow-hidden animate-in fade-in duration-100">
+              <div className="absolute left-0 right-0 mt-2 bg-white dark:bg-stone-900 rounded-2xl shadow-xl border border-stone-200 dark:border-stone-800 py-2 z-50 overflow-hidden wp-dropdown-enter wp-theme-surface">
                 {searchResults.length > 0 ? (
                   <div>
                     <div className="px-3.5 py-1 text-[10px] font-semibold text-stone-400 uppercase tracking-wider">
@@ -718,7 +718,7 @@ export const Navbar: React.FC = () => {
 
         {/* 6. MOBILE NAVIGATION DRAWER (Store Links) */}
         {mobileMenuOpen && (
-          <div className="md:hidden border-t border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 px-4 pt-2 pb-5 space-y-1 animate-in slide-in-from-top-2 duration-150">
+          <div className="md:hidden border-t border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 px-4 pt-2 pb-5 space-y-1 wp-drawer-down-enter wp-theme-surface">
             <div className="px-3 py-1.5 text-[11px] font-bold text-stone-400 uppercase tracking-wider">
               Menu Belanja
             </div>
@@ -727,7 +727,7 @@ export const Navbar: React.FC = () => {
                 key={link.path}
                 to={link.path}
                 onClick={() => setMobileMenuOpen(false)}
-                className={`block px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+                className={`block px-3 py-2.5 rounded-xl text-sm font-medium transition-colors duration-150 ${
                   isActive(link.path)
                     ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 font-semibold'
                     : 'text-stone-700 dark:text-stone-200 hover:bg-stone-50 dark:hover:bg-stone-800'
@@ -741,7 +741,7 @@ export const Navbar: React.FC = () => {
               <Link
                 to="/keranjang"
                 onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center justify-between px-3 py-2.5 text-sm font-semibold text-emerald-800 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 rounded-xl"
+                className="flex items-center justify-between px-3 py-2.5 text-sm font-semibold text-emerald-800 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 rounded-xl transition-colors duration-150"
               >
                 <div className="flex items-center gap-2">
                   <ShoppingBag className="w-4 h-4 text-emerald-600" />
@@ -759,7 +759,7 @@ export const Navbar: React.FC = () => {
         {mobileAccountOpen && (
           <div 
             ref={mobileAccountRef}
-            className="md:hidden border-t border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 px-4 pt-3 pb-6 space-y-3 animate-in slide-in-from-top-2 duration-150 shadow-xl"
+            className="md:hidden border-t border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 px-4 pt-3 pb-6 space-y-3 wp-drawer-down-enter wp-theme-surface shadow-xl"
           >
             {/* User Info Header or Guest Box */}
             {isAuthenticated && currentUser ? (

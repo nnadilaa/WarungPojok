@@ -78,17 +78,17 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
 
   return (
     <>
-      <div className="group bg-white dark:bg-[#15201d] rounded-2xl border border-stone-200/90 dark:border-stone-800/90 overflow-hidden shadow-xs hover:shadow-md transition-all duration-200 flex flex-col justify-between">
+      <div className="group bg-white dark:bg-[#15201d] rounded-2xl border border-stone-200/90 dark:border-stone-800/90 overflow-hidden shadow-xs hover:shadow-lg hover:border-emerald-300/80 dark:hover:border-emerald-700/70 wp-card-interactive wp-theme-surface flex flex-col justify-between">
         
         <div>
           {/* Image Container with Badges & Favorite Heart Button */}
           <div className="relative block aspect-4/3 overflow-hidden bg-stone-100 dark:bg-stone-800">
-            <Link to={`/produk/${product.slug}`} className="block w-full h-full">
+            <Link to={`/produk/${product.slug}`} className="block w-full h-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-500">
               <img
                 src={product.imageUrls[0]}
                 alt={product.name}
                 referrerPolicy="no-referrer"
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-200 ease-out"
               />
             </Link>
 
@@ -112,7 +112,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
               onClick={handleToggleFavorite}
               title={isFav ? 'Hapus dari Favorit' : 'Simpan ke Favorit'}
               aria-label="Simpan ke Favorit"
-              className="absolute top-2.5 right-2.5 z-20 w-8 h-8 rounded-full bg-white/90 dark:bg-stone-900/90 backdrop-blur-xs flex items-center justify-center shadow-xs transition-transform hover:scale-110 active:scale-95"
+              className="absolute top-2.5 right-2.5 z-20 w-8 h-8 rounded-full bg-white/90 dark:bg-stone-900/90 backdrop-blur-xs flex items-center justify-center shadow-xs wp-btn hover:scale-105"
             >
               <Heart
                 className={`w-4 h-4 transition-colors ${
@@ -203,12 +203,12 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
             type="button"
             disabled={isOutOfStock}
             onClick={handleActionClick}
-            className={`w-full py-2 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${
+            className={`w-full py-2 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 wp-btn ${
               isOutOfStock
                 ? 'bg-stone-200 dark:bg-stone-800 text-stone-400 cursor-not-allowed'
                 : added
-                ? 'bg-emerald-800 text-white'
-                : 'bg-emerald-700 hover:bg-emerald-800 text-white shadow-xs active:scale-95'
+                ? 'bg-emerald-800 text-white shadow-xs'
+                : 'bg-emerald-700 hover:bg-emerald-800 text-white shadow-xs'
             }`}
           >
             {added ? (

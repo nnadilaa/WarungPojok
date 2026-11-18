@@ -17,6 +17,7 @@ import {
 import { storeService } from '../../services/storeService';
 import { formatRupiah } from '../../utils';
 import { Product } from '../../types';
+import { useAnimatedPresence } from '../../hooks/useAnimatedPresence';
 
 interface LowStockAlertProps {
   onInventoryChanged?: () => void;
@@ -33,9 +34,27 @@ export const LowStockAlert: React.FC<LowStockAlertProps> = ({
 
   // Quick Restock Modal State
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [modalProduct, setModalProduct] = useState<Product | null>(null);
   const [restockQty, setRestockQty] = useState<number>(10);
   const [restockSupplier, setRestockSupplier] = useState<string>('Kulakan Pasar Induk');
   const [restockSuccess, setRestockSuccess] = useState<string | null>(null);
+
+  const { shouldRender: shouldRenderRestock, isClosing: isRestockClosing } = useAnimatedPresence(!!selectedProduct, 190);
+
+  useEffect(() => {
+    if (selectedProduct) {
+      setModalProduct(selectedProduct);
+    }
+  }, [selectedProduct]);
+
+  useEffect(() => {
+    if (!selectedProduct) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !restockSuccess) setSelectedProduct(null);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [selectedProduct, restockSuccess]);
 
   const refreshData = () => {
     setIsRefreshing(true);
@@ -358,14 +377,24 @@ export const LowStockAlert: React.FC<LowStockAlertProps> = ({
       </div>
 
       {/* Quick Restock Modal Dialog */}
-      {selectedProduct && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/60 backdrop-blur-xs animate-in fade-in duration-150">
+      {shouldRenderRestock && modalProduct && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className={`fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/60 backdrop-blur-xs ${
+            isRestockClosing ? 'wp-backdrop-exit' : 'wp-backdrop-enter'
+          }`}
+        >
           <div 
             className="fixed inset-0 -z-10" 
-            onClick={() => !restockSuccess && setSelectedProduct(null)} 
+            onClick={() => !restockSuccess && !isRestockClosing && setSelectedProduct(null)} 
           />
 
-          <div className="w-full max-w-md bg-white dark:bg-[#15201d] rounded-3xl border border-stone-200 dark:border-stone-800 shadow-2xl p-5 sm:p-6 space-y-4 animate-in zoom-in-95 duration-150">
+          <div
+            className={`w-full max-w-md bg-white dark:bg-[#15201d] rounded-3xl border border-stone-200 dark:border-stone-800 shadow-2xl p-5 sm:p-6 space-y-4 wp-theme-surface ${
+              isRestockClosing ? 'wp-modal-exit' : 'wp-modal-enter'
+            }`}
+          >
             
             {/* Header */}
             <div className="flex items-center justify-between pb-3 border-b border-stone-100 dark:border-stone-800">
@@ -386,7 +415,8 @@ export const LowStockAlert: React.FC<LowStockAlertProps> = ({
               <button
                 type="button"
                 onClick={() => setSelectedProduct(null)}
-                className="w-7 h-7 rounded-full bg-stone-100 dark:bg-stone-800 text-stone-500 flex items-center justify-center hover:bg-stone-200 transition-colors"
+                aria-label="Tutup dialog restok"
+                className="w-7 h-7 rounded-full bg-stone-100 dark:bg-stone-800 text-stone-500 flex items-center justify-center hover:bg-stone-200 wp-btn"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -395,16 +425,16 @@ export const LowStockAlert: React.FC<LowStockAlertProps> = ({
             {/* Product Summary */}
             <div className="p-3 rounded-2xl bg-stone-50 dark:bg-stone-800/40 border border-stone-200/80 dark:border-stone-700 flex items-center gap-3">
               <img
-                src={selectedProduct.imageUrls[0]}
-                alt={selectedProduct.name}
+                src={modalProduct.imageUrls[0]}
+                alt={modalProduct.name}
                 className="w-12 h-12 rounded-xl object-cover shrink-0 border border-stone-200 dark:border-stone-700"
               />
               <div className="min-w-0 flex-1">
                 <h4 className="font-bold text-xs sm:text-sm text-stone-900 dark:text-stone-100 truncate">
-                  {selectedProduct.name}
+                  {modalProduct.name}
                 </h4>
                 <p className="text-[11px] text-stone-500">
-                  Stok Fisik Saat Ini: <strong>{selectedProduct.onHandQtyBase} {selectedProduct.baseUnit.label}</strong> (Batas: {selectedProduct.reorderThreshold ?? 15})
+                  Stok Fisik Saat Ini: <strong>{modalProduct.onHandQtyBase} {modalProduct.baseUnit.label}</strong> (Batas: {modalProduct.reorderThreshold ?? 15})
                 </p>
               </div>
             </div>
@@ -420,7 +450,7 @@ export const LowStockAlert: React.FC<LowStockAlertProps> = ({
               <form onSubmit={handleConfirmRestock} className="space-y-3.5">
                 <div>
                   <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                    Jumlah Barang Masuk ({selectedProduct.baseUnit.label})
+                    Jumlah Barang Masuk ({modalProduct.baseUnit.label})
                   </label>
                   <input
                     type="number"
@@ -431,7 +461,7 @@ export const LowStockAlert: React.FC<LowStockAlertProps> = ({
                     required
                   />
                   <span className="text-[10px] text-stone-400 mt-0.5 block">
-                    Stok baru setelah masuk: <strong>{selectedProduct.onHandQtyBase + restockQty} {selectedProduct.baseUnit.label}</strong>
+                    Stok baru setelah masuk: <strong>{modalProduct.onHandQtyBase + restockQty} {modalProduct.baseUnit.label}</strong>
                   </span>
                 </div>
 
@@ -453,13 +483,13 @@ export const LowStockAlert: React.FC<LowStockAlertProps> = ({
                   <button
                     type="button"
                     onClick={() => setSelectedProduct(null)}
-                    className="px-4 py-2.5 rounded-xl border border-stone-200 dark:border-stone-700 text-xs font-bold text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors"
+                    className="px-4 py-2.5 rounded-xl border border-stone-200 dark:border-stone-700 text-xs font-bold text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 wp-btn"
                   >
                     Batal
                   </button>
                   <button
                     type="submit"
-                    className="px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm active:scale-95"
+                    className="px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm wp-btn"
                   >
                     <Plus className="w-4 h-4" />
                     <span>Konfirmasi Tambah Stok</span>

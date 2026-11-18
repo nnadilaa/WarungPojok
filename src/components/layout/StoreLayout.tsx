@@ -13,11 +13,13 @@ export const StoreLayout: React.FC = () => {
   }, [pathname]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#fcfbf7] dark:bg-[#0c1211] text-stone-900 dark:text-stone-100 transition-colors overflow-x-hidden w-full max-w-full">
+    <div className="min-h-screen flex flex-col bg-[#fcfbf7] dark:bg-[#0c1211] text-stone-900 dark:text-stone-100 wp-theme-surface overflow-x-hidden w-full max-w-full">
       <TopAnnouncement />
       <Navbar />
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 pt-4 sm:pt-6 overflow-x-hidden">
-        <Outlet />
+        <div key={pathname} className="animate-fade-slide-up">
+          <Outlet />
+        </div>
       </main>
       <Footer />
     </div>

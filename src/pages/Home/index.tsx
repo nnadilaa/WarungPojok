@@ -106,14 +106,14 @@ export const HomePage: React.FC = () => {
               <div className="flex flex-wrap items-center gap-3 pt-2">
                 <Link
                   to="/produk"
-                  className="px-6 py-3 rounded-full bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-sm flex items-center gap-2 shadow-sm transition-colors"
+                  className="px-6 py-3 rounded-full bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-sm flex items-center gap-2 shadow-sm wp-btn"
                 >
                   <span>Belanja Sekarang</span>
                   <ArrowDown className="w-4 h-4" />
                 </Link>
                 <Link
                   to="/promo"
-                  className="px-5 py-3 rounded-full bg-white dark:bg-stone-800 hover:bg-stone-50 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 border border-stone-200 dark:border-stone-700 font-semibold text-sm flex items-center gap-2 shadow-xs transition-colors"
+                  className="px-5 py-3 rounded-full bg-white dark:bg-stone-800 hover:bg-stone-50 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 border border-stone-200 dark:border-stone-700 font-semibold text-sm flex items-center gap-2 shadow-xs wp-btn"
                 >
                   <Tag className="w-4 h-4 text-amber-500" />
                   <span>Lihat Promo Hari Ini</span>
@@ -222,7 +222,7 @@ export const HomePage: React.FC = () => {
       {/* 5. 4 VALUE PROPOSITIONS (HARGA JUJUR, ANTAR CEPAT, STOK SELALU UPDATE, BAYAR MUDAH) */}
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         
-        <div className="bg-white dark:bg-[#15201d] rounded-2xl p-5 border border-stone-200/80 dark:border-stone-800 shadow-xs flex flex-col gap-3">
+        <div className="bg-white dark:bg-[#15201d] rounded-2xl p-5 border border-stone-200/80 dark:border-stone-800 shadow-xs flex flex-col gap-3 wp-theme-surface wp-card-interactive">
           <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 flex items-center justify-center">
             <Scale className="w-5 h-5" />
           </div>
@@ -236,7 +236,7 @@ export const HomePage: React.FC = () => {
           </div>
         </div>
 
-        <div className="bg-white dark:bg-[#15201d] rounded-2xl p-5 border border-stone-200/80 dark:border-stone-800 shadow-xs flex flex-col gap-3">
+        <div className="bg-white dark:bg-[#15201d] rounded-2xl p-5 border border-stone-200/80 dark:border-stone-800 shadow-xs flex flex-col gap-3 wp-theme-surface wp-card-interactive">
           <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 flex items-center justify-center">
             <Truck className="w-5 h-5" />
           </div>
@@ -250,7 +250,7 @@ export const HomePage: React.FC = () => {
           </div>
         </div>
 
-        <div className="bg-white dark:bg-[#15201d] rounded-2xl p-5 border border-stone-200/80 dark:border-stone-800 shadow-xs flex flex-col gap-3">
+        <div className="bg-white dark:bg-[#15201d] rounded-2xl p-5 border border-stone-200/80 dark:border-stone-800 shadow-xs flex flex-col gap-3 wp-theme-surface wp-card-interactive">
           <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 flex items-center justify-center">
             <ShieldCheck className="w-5 h-5" />
           </div>
@@ -264,7 +264,7 @@ export const HomePage: React.FC = () => {
           </div>
         </div>
 
-        <div className="bg-white dark:bg-[#15201d] rounded-2xl p-5 border border-stone-200/80 dark:border-stone-800 shadow-xs flex flex-col gap-3">
+        <div className="bg-white dark:bg-[#15201d] rounded-2xl p-5 border border-stone-200/80 dark:border-stone-800 shadow-xs flex flex-col gap-3 wp-theme-surface wp-card-interactive">
           <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 flex items-center justify-center">
             <CreditCard className="w-5 h-5" />
           </div>
@@ -281,7 +281,7 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* 6. WHATSAPP NOTIFICATION DEMO BANNER */}
-      <section className="bg-emerald-50/70 dark:bg-emerald-950/30 rounded-3xl p-6 sm:p-8 border border-emerald-200/70 dark:border-emerald-800/60">
+      <section className="bg-emerald-50/70 dark:bg-emerald-950/30 rounded-3xl p-6 sm:p-8 border border-emerald-200/70 dark:border-emerald-800/60 wp-theme-surface">
         <div className="flex flex-col lg:flex-row items-center justify-between gap-6">
           <div className="space-y-2 text-center lg:text-left">
             <span className="text-xs font-bold text-emerald-800 dark:text-emerald-300 uppercase tracking-wider">
@@ -313,7 +313,7 @@ export const HomePage: React.FC = () => {
                 />
                 <button
                   type="submit"
-                  className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-xs sm:text-sm transition-colors shrink-0 shadow-xs"
+                  className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-xs sm:text-sm shrink-0 shadow-xs wp-btn"
                 >
                   Langganan Notifikasi
                 </button>

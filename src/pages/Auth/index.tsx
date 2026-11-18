@@ -237,7 +237,7 @@ export const AuthPage: React.FC = () => {
     <div className="min-h-[85vh] flex items-center justify-center py-4 sm:py-8 max-w-6xl mx-auto px-3 sm:px-4">
       
       {/* Outer Card with Responsive 2-Column Desktop & Clean Mobile Flow */}
-      <div className="w-full bg-white dark:bg-[#141f1c] rounded-3xl border border-stone-200/90 dark:border-stone-800 shadow-xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch">
+      <div className="w-full bg-white dark:bg-[#141f1c] rounded-3xl border border-stone-200/90 dark:border-stone-800 shadow-xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch wp-theme-surface">
         
         {/* Left Side: Form Panel */}
         <div className="lg:col-span-7 p-4 sm:p-8 lg:p-10 flex flex-col justify-between space-y-6">
@@ -247,7 +247,7 @@ export const AuthPage: React.FC = () => {
             {/* 1. Header Bar: Brand Logo on Left, "Lewati" (Skip) Button on Right */}
             <div className="flex items-center justify-between gap-4 mb-4 sm:mb-6">
               <Link to="/" className="flex items-center gap-2 group">
-                <div className="w-9 h-9 rounded-xl bg-emerald-700 text-white flex items-center justify-center font-bold shadow-xs">
+                <div className="w-9 h-9 rounded-xl bg-emerald-700 text-white flex items-center justify-center font-bold shadow-xs transition-transform duration-200 group-hover:scale-105">
                   <Store className="w-5 h-5" />
                 </div>
                 <span className="font-extrabold text-lg tracking-tight text-emerald-900 dark:text-emerald-300">
@@ -259,7 +259,7 @@ export const AuthPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigate('/')}
-                className="px-3 py-1.5 rounded-full text-xs font-bold text-stone-500 hover:text-emerald-700 dark:hover:text-emerald-400 bg-stone-100 hover:bg-emerald-50 dark:bg-stone-800 dark:hover:bg-emerald-950/50 transition-colors flex items-center gap-1"
+                className="px-3 py-1.5 rounded-full text-xs font-bold text-stone-500 hover:text-emerald-700 dark:hover:text-emerald-400 bg-stone-100 hover:bg-emerald-50 dark:bg-stone-800 dark:hover:bg-emerald-950/50 flex items-center gap-1 wp-btn"
               >
                 <span>Lewati</span>
                 <ChevronRight className="w-3.5 h-3.5" />
@@ -579,7 +579,7 @@ export const AuthPage: React.FC = () => {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-3 px-4 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs sm:text-sm transition-all shadow-sm flex items-center justify-center gap-2 mt-2 disabled:opacity-50 active:scale-95"
+                className="w-full py-3 px-4 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs sm:text-sm shadow-sm flex items-center justify-center gap-2 mt-2 disabled:opacity-50 wp-btn"
               >
                 <span>{loading ? 'Memproses...' : isRegister ? 'Daftar Akun Baru' : 'Masuk ke WarungPojok'}</span>
                 <ArrowRight className="w-4 h-4" />
@@ -598,7 +598,7 @@ export const AuthPage: React.FC = () => {
                       setFieldErrors({});
                       setGlobalError('');
                     }}
-                    className="font-bold text-emerald-700 dark:text-emerald-400 hover:underline"
+                    className="font-bold text-emerald-700 dark:text-emerald-400 hover:underline wp-btn"
                   >
                     Masuk di sini
                   </button>
@@ -613,7 +613,7 @@ export const AuthPage: React.FC = () => {
                       setFieldErrors({});
                       setGlobalError('');
                     }}
-                    className="font-bold text-emerald-700 dark:text-emerald-400 hover:underline"
+                    className="font-bold text-emerald-700 dark:text-emerald-400 hover:underline wp-btn"
                   >
                     Daftar akun baru
                   </button>
@@ -632,14 +632,14 @@ export const AuthPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => handleQuickDemo('customer')}
-                  className="py-2 px-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 font-semibold hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition-colors text-center"
+                  className="py-2 px-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 font-semibold hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-center wp-btn"
                 >
                   🛒 Masuk sbg Pembeli
                 </button>
                 <button
                   type="button"
                   onClick={() => handleQuickDemo('admin')}
-                  className="py-2 px-3 rounded-xl bg-stone-100 dark:bg-stone-800 text-stone-800 dark:text-stone-200 border border-stone-200 dark:border-stone-700 font-semibold hover:bg-stone-200 dark:hover:bg-stone-700 transition-colors text-center"
+                  className="py-2 px-3 rounded-xl bg-stone-100 dark:bg-stone-800 text-stone-800 dark:text-stone-200 border border-stone-200 dark:border-stone-700 font-semibold hover:bg-stone-200 dark:hover:bg-stone-700 text-center wp-btn"
                 >
                   🛡️ Masuk sbg Admin
                 </button>
@@ -689,7 +689,7 @@ export const AuthPage: React.FC = () => {
             </div>
 
             {/* Slide Copy */}
-            <div className="space-y-2 max-w-sm mx-auto">
+            <div key={activeSlide} className="space-y-2 max-w-sm mx-auto wp-fade-in">
               <h3 className="font-extrabold text-xl text-emerald-950 dark:text-emerald-200 tracking-tight">
                 {slides[activeSlide].title}
               </h3>
@@ -723,7 +723,7 @@ export const AuthPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setActiveSlide((prev) => (prev === 0 ? slides.length - 1 : prev - 1))}
-                className="w-8 h-8 rounded-full bg-white/80 dark:bg-stone-800/80 hover:bg-white text-stone-700 dark:text-stone-300 flex items-center justify-center shadow-xs transition-colors"
+                className="w-8 h-8 rounded-full bg-white/80 dark:bg-stone-800/80 hover:bg-white text-stone-700 dark:text-stone-300 flex items-center justify-center shadow-xs wp-btn"
                 aria-label="Previous slide"
               >
                 ‹
@@ -731,7 +731,7 @@ export const AuthPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setActiveSlide((prev) => (prev === slides.length - 1 ? 0 : prev + 1))}
-                className="w-8 h-8 rounded-full bg-white/80 dark:bg-stone-800/80 hover:bg-white text-stone-700 dark:text-stone-300 flex items-center justify-center shadow-xs transition-colors"
+                className="w-8 h-8 rounded-full bg-white/80 dark:bg-stone-800/80 hover:bg-white text-stone-700 dark:text-stone-300 flex items-center justify-center shadow-xs wp-btn"
                 aria-label="Next slide"
               >
                 ›

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, Outlet, useNavigate } from 'react-router-dom';
+import { Link, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { 
   Store, 
   Sun, 
@@ -15,6 +15,7 @@ import { AdminSidebar } from '../../components/admin/AdminSidebar';
 
 export const AdminLayout: React.FC = () => {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const { currentUser, isAdmin, loading } = useAuth();
   const { theme, toggleTheme } = useTheme();
 
@@ -66,18 +67,19 @@ export const AdminLayout: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[#faf8f5] dark:bg-[#0c1211] text-stone-900 dark:text-stone-100 flex flex-col transition-colors">
+    <div className="min-h-screen bg-[#faf8f5] dark:bg-[#0c1211] text-stone-900 dark:text-stone-100 flex flex-col wp-theme-surface">
       
       {/* Admin Top Header */}
-      <header className="sticky top-0 z-30 bg-white/95 dark:bg-[#131c1a]/95 backdrop-blur-md border-b border-stone-200/90 dark:border-stone-800 px-4 sm:px-6 py-2.5 flex items-center justify-between shadow-2xs">
+      <header className="sticky top-0 z-30 bg-white/95 dark:bg-[#131c1a]/95 backdrop-blur-md border-b border-stone-200/90 dark:border-stone-800 px-4 sm:px-6 py-2.5 flex items-center justify-between shadow-2xs wp-theme-surface">
         
         {/* Left: Hamburger & Brand */}
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={() => setMobileSidebarOpen(true)}
-            className="lg:hidden p-2 rounded-xl text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800"
+            className="lg:hidden p-2 rounded-xl text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 wp-btn"
             title="Buka Menu"
+            aria-label="Buka Menu Admin"
           >
             <Menu className="w-5 h-5" />
           </button>
@@ -126,15 +128,16 @@ export const AdminLayout: React.FC = () => {
           <button
             type="button"
             onClick={toggleTheme}
-            className="p-2 rounded-xl text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors"
+            className="p-2 rounded-xl text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 wp-btn"
             title={theme === 'dark' ? 'Mode Terang' : 'Mode Gelap'}
+            aria-label={theme === 'dark' ? 'Mode Terang' : 'Mode Gelap'}
           >
             {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-stone-600" />}
           </button>
 
           <Link
             to="/"
-            className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-stone-200 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 font-bold text-stone-700 dark:text-stone-300 transition-colors shadow-2xs"
+            className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-stone-200 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 font-bold text-stone-700 dark:text-stone-300 wp-btn shadow-2xs"
           >
             <Store className="w-3.5 h-3.5 text-emerald-600" />
             <span>Lihat Toko</span>
@@ -172,7 +175,9 @@ export const AdminLayout: React.FC = () => {
 
         {/* Dynamic Page Outlet */}
         <main className="flex-1 min-w-0 w-full">
-          <Outlet />
+          <div key={pathname} className="wp-page-enter">
+            <Outlet />
+          </div>
         </main>
 
       </div>

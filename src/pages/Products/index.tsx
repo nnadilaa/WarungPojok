@@ -11,10 +11,13 @@ import {
   ShieldCheck,
   Search,
   Coffee,
-  Plus
+  Plus,
+  X
 } from 'lucide-react';
 import { storeService } from '../../services/storeService';
 import { ProductCard } from '../../components/product/ProductCard';
+import { ProductCardSkeleton } from '../../components/common/Skeleton';
+import { useAnimatedPresence } from '../../hooks/useAnimatedPresence';
 import { formatRupiah } from '../../utils';
 import { useCart } from '../../contexts/CartContext';
 
@@ -75,6 +78,20 @@ export const ProductsPage: React.FC = () => {
   const [sortBy, setSortBy] = useState<string>('featured');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
+
+  const { shouldRender: shouldRenderFilterDrawer, isClosing: isFilterClosing } = useAnimatedPresence(
+    mobileFilterOpen,
+    190
+  );
+
+  useEffect(() => {
+    if (!mobileFilterOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileFilterOpen(false);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [mobileFilterOpen]);
 
   // Available brands in the system
   const availableBrands = useMemo(() => {
@@ -187,7 +204,7 @@ export const ProductsPage: React.FC = () => {
       </nav>
 
       {/* Category Hero Banner (as in screenshot) */}
-      <div className="bg-emerald-50/70 dark:bg-emerald-950/40 rounded-3xl p-6 sm:p-8 border border-emerald-200/80 dark:border-emerald-800/80 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+      <div className="bg-emerald-50/70 dark:bg-emerald-950/40 rounded-3xl p-6 sm:p-8 border border-emerald-200/80 dark:border-emerald-800/80 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 wp-theme-surface">
         <div className="space-y-2 max-w-2xl">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-emerald-700 text-white flex items-center justify-center">
@@ -224,10 +241,10 @@ export const ProductsPage: React.FC = () => {
             nextParams.delete('kategori');
             setSearchParams(nextParams);
           }}
-          className={`px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-colors shrink-0 ${
+          className={`px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 wp-btn ${
             activeCategorySlug === 'all'
               ? 'bg-emerald-800 text-white shadow-xs'
-              : 'bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-300 border border-stone-200 dark:border-stone-700 hover:bg-stone-100'
+              : 'bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-300 border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-700'
           }`}
         >
           Semua
@@ -242,10 +259,10 @@ export const ProductsPage: React.FC = () => {
               nextParams.set('kategori', cat.slug);
               setSearchParams(nextParams);
             }}
-            className={`px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-colors shrink-0 ${
+            className={`px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 wp-btn ${
               activeCategorySlug === cat.slug
                 ? 'bg-emerald-800 text-white shadow-xs'
-                : 'bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-300 border border-stone-200 dark:border-stone-700 hover:bg-stone-100'
+                : 'bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-300 border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-700'
             }`}
           >
             {cat.name}
@@ -261,7 +278,7 @@ export const ProductsPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setMobileFilterOpen(true)}
-            className="flex-1 py-2.5 px-4 rounded-xl bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-xs font-semibold flex items-center justify-center gap-2 text-stone-800 dark:text-stone-200"
+            className="flex-1 py-2.5 px-4 rounded-xl bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-xs font-semibold flex items-center justify-center gap-2 text-stone-800 dark:text-stone-200 wp-btn"
           >
             <Filter className="w-4 h-4 text-emerald-600" />
             <span>Filter Produk</span>
@@ -280,7 +297,7 @@ export const ProductsPage: React.FC = () => {
         </div>
 
         {/* Desktop Filter Sidebar */}
-        <aside className="hidden lg:block bg-white dark:bg-[#15201d] rounded-2xl p-5 border border-stone-200/90 dark:border-stone-800 shadow-xs space-y-6 sticky top-24">
+        <aside className="hidden lg:block bg-white dark:bg-[#15201d] rounded-2xl p-5 border border-stone-200/90 dark:border-stone-800 shadow-xs space-y-6 sticky top-24 wp-theme-surface">
           
           <div className="flex items-center justify-between pb-3 border-b border-stone-100 dark:border-stone-800">
             <h3 className="font-bold text-sm text-stone-900 dark:text-stone-100 flex items-center gap-2">
@@ -290,7 +307,7 @@ export const ProductsPage: React.FC = () => {
             <button
               type="button"
               onClick={resetFilters}
-              className="text-xs text-stone-500 hover:text-emerald-700 dark:hover:text-emerald-400 font-medium flex items-center gap-1"
+              className="text-xs text-stone-500 hover:text-emerald-700 dark:hover:text-emerald-400 font-medium flex items-center gap-1 wp-btn"
             >
               <RotateCcw className="w-3 h-3" />
               <span>Reset</span>
@@ -387,9 +404,9 @@ export const ProductsPage: React.FC = () => {
           <button
             type="button"
             onClick={resetFilters}
-            className="w-full py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-semibold transition-colors shadow-xs"
+            className="w-full py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-semibold shadow-xs wp-btn"
           >
-            Terapkan Filter
+            Reset Semua Filter
           </button>
 
         </aside>
@@ -398,7 +415,7 @@ export const ProductsPage: React.FC = () => {
         <main className="lg:col-span-3 space-y-4">
           
           {/* Header Bar: Count, Sort, and View Mode */}
-          <div className="hidden lg:flex items-center justify-between bg-white dark:bg-[#15201d] px-4 py-2.5 rounded-2xl border border-stone-200/90 dark:border-stone-800 text-xs">
+          <div className="hidden lg:flex items-center justify-between bg-white dark:bg-[#15201d] px-4 py-2.5 rounded-2xl border border-stone-200/90 dark:border-stone-800 text-xs wp-theme-surface">
             <span className="text-stone-600 dark:text-stone-400 font-medium">
               Menampilkan <strong className="text-stone-900 dark:text-stone-100">{filteredProducts.length}</strong> produk sembako
             </span>
@@ -421,15 +438,17 @@ export const ProductsPage: React.FC = () => {
               <div className="flex items-center gap-1 border-l border-stone-200 dark:border-stone-700 pl-3">
                 <button
                   type="button"
+                  aria-label="Tampilan grid"
                   onClick={() => setViewMode('grid')}
-                  className={`p-1 rounded ${viewMode === 'grid' ? 'text-emerald-700 bg-emerald-50 dark:bg-emerald-950' : 'text-stone-400'}`}
+                  className={`p-1 rounded wp-btn ${viewMode === 'grid' ? 'text-emerald-700 bg-emerald-50 dark:bg-emerald-950' : 'text-stone-400'}`}
                 >
                   <Grid3X3 className="w-4 h-4" />
                 </button>
                 <button
                   type="button"
+                  aria-label="Tampilan daftar"
                   onClick={() => setViewMode('list')}
-                  className={`p-1 rounded ${viewMode === 'list' ? 'text-emerald-700 bg-emerald-50 dark:bg-emerald-950' : 'text-stone-400'}`}
+                  className={`p-1 rounded wp-btn ${viewMode === 'list' ? 'text-emerald-700 bg-emerald-50 dark:bg-emerald-950' : 'text-stone-400'}`}
                 >
                   <List className="w-4 h-4" />
                 </button>
@@ -438,8 +457,14 @@ export const ProductsPage: React.FC = () => {
           </div>
 
           {/* Product Items */}
-          {filteredProducts.length === 0 ? (
-            <div className="bg-white dark:bg-[#15201d] rounded-2xl p-12 text-center border border-stone-200/80 dark:border-stone-800">
+          {loading ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5">
+              {Array.from({ length: 6 }).map((_, idx) => (
+                <ProductCardSkeleton key={idx} />
+              ))}
+            </div>
+          ) : filteredProducts.length === 0 ? (
+            <div className="bg-white dark:bg-[#15201d] rounded-2xl p-12 text-center border border-stone-200/80 dark:border-stone-800 wp-theme-surface wp-fade-in">
               <Search className="w-12 h-12 text-stone-300 dark:text-stone-600 mx-auto mb-3" />
               <h3 className="text-base font-bold text-stone-900 dark:text-stone-100">
                 Tidak ada produk yang cocok
@@ -450,7 +475,7 @@ export const ProductsPage: React.FC = () => {
               <button
                 type="button"
                 onClick={resetFilters}
-                className="mt-4 px-4 py-2 bg-emerald-700 text-white rounded-xl text-xs font-semibold hover:bg-emerald-800 transition-colors"
+                className="mt-4 px-4 py-2 bg-emerald-700 text-white rounded-xl text-xs font-semibold hover:bg-emerald-800 wp-btn"
               >
                 Reset Semua Filter
               </button>
@@ -468,7 +493,7 @@ export const ProductsPage: React.FC = () => {
       </div>
 
       {/* Cross-Sell Strip at Bottom: "Teman Pas untuk Secangkir Kopi / Bumbu Dapur" */}
-      <section className="bg-white dark:bg-[#15201d] rounded-3xl p-6 border border-stone-200/90 dark:border-stone-800 shadow-xs space-y-4">
+      <section className="bg-white dark:bg-[#15201d] rounded-3xl p-6 border border-stone-200/90 dark:border-stone-800 shadow-xs space-y-4 wp-theme-surface">
         <div className="flex items-center justify-between">
           <div>
             <h3 className="font-bold text-sm sm:text-base text-stone-900 dark:text-stone-100 tracking-tight">
@@ -485,7 +510,7 @@ export const ProductsPage: React.FC = () => {
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           {snackCrossSells.map((snack) => (
-            <div key={snack.id} className="flex items-center justify-between p-3 rounded-2xl bg-stone-50 dark:bg-stone-800/50 border border-stone-200/70 dark:border-stone-700/70">
+            <div key={snack.id} className="flex items-center justify-between p-3 rounded-2xl bg-stone-50 dark:bg-stone-800/50 border border-stone-200/70 dark:border-stone-700/70 wp-theme-surface">
               <div className="flex items-center gap-3">
                 <img
                   src={snack.imageUrls[0]}
@@ -503,8 +528,9 @@ export const ProductsPage: React.FC = () => {
               </div>
               <button
                 type="button"
+                aria-label={`Tambah cepat ${snack.name}`}
                 onClick={() => addToCart(snack, snack.saleOptions[0], 1)}
-                className="w-8 h-8 rounded-full bg-emerald-700 text-white flex items-center justify-center hover:bg-emerald-800 transition-colors shadow-xs"
+                className="w-8 h-8 rounded-full bg-emerald-700 text-white flex items-center justify-center hover:bg-emerald-800 shadow-xs wp-btn"
                 title="Tambah Cepat"
               >
                 <Plus className="w-4 h-4" />
@@ -513,6 +539,138 @@ export const ProductsPage: React.FC = () => {
           ))}
         </div>
       </section>
+
+      {/* Mobile Filter Drawer (Bottom Sheet) */}
+      {shouldRenderFilterDrawer && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Filter produk"
+          onClick={() => setMobileFilterOpen(false)}
+          className={`fixed inset-0 z-50 lg:hidden bg-black/55 backdrop-blur-xs flex items-end ${
+            isFilterClosing ? 'wp-backdrop-exit' : 'wp-backdrop-enter'
+          }`}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className={`w-full max-h-[85vh] overflow-y-auto bg-white dark:bg-[#15201d] rounded-t-3xl border-t border-stone-200 dark:border-stone-800 p-5 space-y-5 shadow-2xl wp-theme-surface ${
+              isFilterClosing ? 'wp-sheet-exit' : 'wp-sheet-enter'
+            }`}
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-stone-100 dark:border-stone-800">
+              <h3 className="font-bold text-sm text-stone-900 dark:text-stone-100 flex items-center gap-2">
+                <SlidersHorizontal className="w-4 h-4 text-emerald-600" />
+                <span>Filter Produk</span>
+              </h3>
+              <button
+                type="button"
+                aria-label="Tutup filter produk"
+                onClick={() => setMobileFilterOpen(false)}
+                className="p-1.5 rounded-lg text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 wp-btn"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {availableBrands.length > 0 && (
+              <div>
+                <h4 className="text-xs font-bold text-stone-900 dark:text-stone-100 uppercase tracking-wider mb-2.5">
+                  Merek Pilihan
+                </h4>
+                <div className="grid grid-cols-2 gap-2 max-h-40 overflow-y-auto pr-1">
+                  {availableBrands.map((brand) => (
+                    <label
+                      key={brand}
+                      className="flex items-center gap-2 text-xs text-stone-700 dark:text-stone-300 py-1 cursor-pointer"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={selectedBrands.includes(brand)}
+                        onChange={() => toggleBrand(brand)}
+                        className="rounded text-emerald-600 focus:ring-emerald-500 w-3.5 h-3.5"
+                      />
+                      <span className="truncate">{brand}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div>
+              <h4 className="text-xs font-bold text-stone-900 dark:text-stone-100 uppercase tracking-wider mb-2.5">
+                Rentang Harga (Rp)
+              </h4>
+              <div className="flex items-center gap-2 text-xs">
+                <input
+                  type="number"
+                  value={minPrice}
+                  onChange={(e) => setMinPrice(Number(e.target.value))}
+                  placeholder="Min"
+                  className="w-full px-3 py-2 rounded-lg border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-stone-100 text-xs"
+                />
+                <span className="text-stone-400">-</span>
+                <input
+                  type="number"
+                  value={maxPrice}
+                  onChange={(e) => setMaxPrice(Number(e.target.value))}
+                  placeholder="Maks"
+                  className="w-full px-3 py-2 rounded-lg border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-stone-100 text-xs"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2.5">
+              <h4 className="text-xs font-bold text-stone-900 dark:text-stone-100 uppercase tracking-wider">
+                Penawaran & Ketersediaan
+              </h4>
+              <label className="flex items-center gap-2 text-xs text-stone-700 dark:text-stone-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={onlyPromo}
+                  onChange={(e) => setOnlyPromo(e.target.checked)}
+                  className="rounded text-emerald-600 focus:ring-emerald-500 w-4 h-4"
+                />
+                <span>Hanya Promo Diskon</span>
+              </label>
+              <label className="flex items-center gap-2 text-xs text-stone-700 dark:text-stone-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={onlyPackages}
+                  onChange={(e) => setOnlyPackages(e.target.checked)}
+                  className="rounded text-emerald-600 focus:ring-emerald-500 w-4 h-4"
+                />
+                <span>Paket Hemat Tersedia</span>
+              </label>
+              <label className="flex items-center gap-2 text-xs text-stone-700 dark:text-stone-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={onlyInStock}
+                  onChange={(e) => setOnlyInStock(e.target.checked)}
+                  className="rounded text-emerald-600 focus:ring-emerald-500 w-4 h-4"
+                />
+                <span>Stok Tersedia Saja</span>
+              </label>
+            </div>
+
+            <div className="flex items-center gap-2.5 pt-2 border-t border-stone-100 dark:border-stone-800">
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="px-4 py-2.5 rounded-xl border border-stone-200 dark:border-stone-700 text-xs font-semibold text-stone-700 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-stone-800 wp-btn"
+              >
+                Reset
+              </button>
+              <button
+                type="button"
+                onClick={() => setMobileFilterOpen(false)}
+                className="flex-1 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold shadow-xs wp-btn"
+              >
+                Lihat {filteredProducts.length} Produk
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
     </div>
   );

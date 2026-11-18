@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { AlertCircle, AlertTriangle, HelpCircle, X } from 'lucide-react';
+import { useAnimatedPresence } from '../../hooks/useAnimatedPresence';
 
 interface ConfirmationDialogProps {
   isOpen: boolean;
@@ -25,6 +26,8 @@ export const ConfirmationDialog: React.FC<ConfirmationDialogProps> = ({
   onCancel,
   isLoading = false,
 }) => {
+  const { shouldRender, isClosing } = useAnimatedPresence(isOpen, 190);
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && isOpen && !isLoading) {
@@ -43,14 +46,16 @@ export const ConfirmationDialog: React.FC<ConfirmationDialogProps> = ({
     }
   }, [isOpen, isLoading, onCancel]);
 
-  if (!isOpen) return null;
+  if (!shouldRender) return null;
 
   const isDanger = variant === 'danger';
   const isWarning = variant === 'warning';
 
   const modalContent = (
     <div 
-      className="fixed inset-0 flex items-center justify-center p-4 bg-stone-900/65 dark:bg-black/80 backdrop-blur-xs transition-opacity animate-in fade-in duration-200"
+      className={`fixed inset-0 flex items-center justify-center p-4 bg-stone-900/65 dark:bg-black/80 backdrop-blur-xs ${
+        isClosing ? 'wp-backdrop-exit' : 'wp-backdrop-enter'
+      }`}
       style={{
         position: 'fixed',
         top: 0,
@@ -62,10 +67,14 @@ export const ConfirmationDialog: React.FC<ConfirmationDialogProps> = ({
         alignItems: 'center',
         justifyContent: 'center',
       }}
-      onClick={!isLoading ? onCancel : undefined}
+      onClick={!isLoading && !isClosing ? onCancel : undefined}
+      role="dialog"
+      aria-modal="true"
     >
       <div 
-        className="relative bg-white dark:bg-[#15201d] rounded-3xl p-6 sm:p-7 border border-stone-200/90 dark:border-stone-800 shadow-2xl space-y-5 animate-in zoom-in-95 duration-150 mx-auto"
+        className={`relative bg-white dark:bg-[#15201d] rounded-3xl p-6 sm:p-7 border border-stone-200/90 dark:border-stone-800 shadow-2xl space-y-5 mx-auto wp-theme-surface ${
+          isClosing ? 'wp-modal-exit' : 'wp-modal-enter'
+        }`}
         style={{
           width: 'calc(100% - 32px)',
           maxWidth: '448px',
@@ -105,7 +114,7 @@ export const ConfirmationDialog: React.FC<ConfirmationDialogProps> = ({
             type="button"
             disabled={isLoading}
             onClick={onCancel}
-            className="text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 p-1 rounded-full transition-colors"
+            className="text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 p-1 rounded-full wp-btn"
             aria-label="Tutup dialog"
           >
             <X className="w-4 h-4" />
@@ -118,7 +127,7 @@ export const ConfirmationDialog: React.FC<ConfirmationDialogProps> = ({
             type="button"
             disabled={isLoading}
             onClick={onCancel}
-            className="px-5 py-2.5 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-xs font-bold text-stone-700 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-stone-700 transition-colors disabled:opacity-50"
+            className="px-5 py-2.5 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-xs font-bold text-stone-700 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-stone-700 wp-btn disabled:opacity-50"
           >
             {cancelText}
           </button>
@@ -127,7 +136,7 @@ export const ConfirmationDialog: React.FC<ConfirmationDialogProps> = ({
             type="button"
             disabled={isLoading}
             onClick={onConfirm}
-            className={`px-5 py-2.5 rounded-xl text-xs font-bold text-white transition-colors shadow-sm disabled:opacity-50 flex items-center gap-2 ${
+            className={`px-5 py-2.5 rounded-xl text-xs font-bold text-white wp-btn shadow-sm disabled:opacity-50 flex items-center gap-2 ${
               isDanger
                 ? 'bg-red-600 hover:bg-red-700'
                 : isWarning

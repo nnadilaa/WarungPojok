@@ -818,7 +818,7 @@ export const ProductForm: React.FC<ProductFormProps> = ({
             </div>
 
             {enablePaketHemat && (
-              <div className="space-y-4 pt-1 animate-fade-in">
+              <div className="space-y-4 pt-1 wp-fade-in">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1">
                     <label className="block text-xs font-bold text-stone-800 dark:text-stone-200">

@@ -22,9 +22,23 @@ const ToastContext = createContext<ToastContextType | undefined>(undefined);
 
 export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const [exitingIds, setExitingIds] = useState<Record<string, boolean>>({});
 
   const removeToast = useCallback((id: string) => {
-    setToasts((prev) => prev.filter((t) => t.id !== id));
+    setExitingIds((prev) => {
+      if (prev[id]) return prev;
+      return { ...prev, [id]: true };
+    });
+
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+      setExitingIds((prev) => {
+        if (!prev[id]) return prev;
+        const next = { ...prev };
+        delete next[id];
+        return next;
+      });
+    }, 200);
   }, []);
 
   const showToast = useCallback((message: string, type: ToastType = 'success', title?: string) => {
@@ -62,12 +76,15 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         {toasts.map((toast) => {
           const isSuccess = toast.type === 'success';
           const isError = toast.type === 'error';
+          const isExiting = !!exitingIds[toast.id];
 
           return (
             <div
               key={toast.id}
               role="alert"
-              className={`pointer-events-auto p-4 rounded-2xl shadow-xl border flex items-start gap-3 transition-all transform duration-200 animate-in fade-in slide-in-from-bottom-3 ${
+              className={`pointer-events-auto p-4 rounded-2xl shadow-xl border flex items-start gap-3 wp-theme-surface ${
+                isExiting ? 'wp-toast-exit' : 'wp-toast-enter'
+              } ${
                 isSuccess
                   ? 'bg-emerald-900/95 dark:bg-[#122820]/95 text-white border-emerald-700/80'
                   : isError
@@ -105,7 +122,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               <button
                 type="button"
                 onClick={() => removeToast(toast.id)}
-                className="text-stone-300 hover:text-white transition-colors p-1 shrink-0 -mr-1 -mt-1"
+                className="text-stone-300 hover:text-white wp-btn p-1 rounded-lg shrink-0 -mr-1 -mt-1"
                 aria-label="Tutup notifikasi"
               >
                 <X className="w-3.5 h-3.5" />

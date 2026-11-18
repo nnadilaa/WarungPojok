@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, Check, ShoppingBag, Plus, Minus, AlertCircle, Sparkles } from 'lucide-react';
 import { Product, SaleOption } from '../../types';
 import { formatRupiah } from '../../utils';
 import { useCart } from '../../contexts/CartContext';
+import { useAnimatedPresence } from '../../hooks/useAnimatedPresence';
 
 interface ProductOptionSelectorProps {
   product: Product;
@@ -18,6 +19,7 @@ export const ProductOptionSelector: React.FC<ProductOptionSelectorProps> = ({
   onAdded,
 }) => {
   const { addToCart } = useCart();
+  const { shouldRender, isClosing } = useAnimatedPresence(isOpen, 190);
 
   // Find first active option or fallback to first option
   const activeOptions = product.saleOptions.filter((opt) => opt.isActive);
@@ -27,7 +29,16 @@ export const ProductOptionSelector: React.FC<ProductOptionSelectorProps> = ({
   const [quantity, setQuantity] = useState<number>(1);
   const [added, setAdded] = useState(false);
 
-  if (!isOpen) return null;
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
+  if (!shouldRender) return null;
 
   const availableBase = product.onHandQtyBase - product.reservedQtyBase;
   const isOutOfStock = availableBase <= 0;
@@ -75,17 +86,25 @@ export const ProductOptionSelector: React.FC<ProductOptionSelectorProps> = ({
   const currentSubtotal = selectedOption ? selectedOption.price * quantity : 0;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-stone-950/60 backdrop-blur-xs animate-in fade-in duration-200">
+    <div
+      role="dialog"
+      aria-modal="true"
+      className={`fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-stone-950/60 backdrop-blur-xs ${
+        isClosing ? 'wp-backdrop-exit' : 'wp-backdrop-enter'
+      }`}
+    >
       
       {/* Click outside backdrop */}
       <div 
         className="fixed inset-0 -z-10" 
-        onClick={onClose} 
+        onClick={!isClosing ? onClose : undefined} 
       />
 
       {/* Modal Dialog Box */}
       <div 
-        className="w-full max-w-lg bg-white dark:bg-[#15201d] rounded-t-3xl sm:rounded-3xl border border-stone-200 dark:border-stone-800 shadow-2xl overflow-hidden flex flex-col max-h-[90vh] animate-in slide-in-from-bottom-4 duration-200"
+        className={`w-full max-w-lg bg-white dark:bg-[#15201d] rounded-t-3xl sm:rounded-3xl border border-stone-200 dark:border-stone-800 shadow-2xl overflow-hidden flex flex-col max-h-[90vh] wp-theme-surface ${
+          isClosing ? 'wp-sheet-exit' : 'wp-sheet-enter'
+        }`}
       >
         
         {/* Header */}
@@ -107,7 +126,8 @@ export const ProductOptionSelector: React.FC<ProductOptionSelectorProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-500 flex items-center justify-center transition-colors"
+            aria-label="Tutup pilihan varian"
+            className="w-8 h-8 rounded-full bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-500 flex items-center justify-center wp-btn"
           >
             <X className="w-4 h-4" />
           </button>
@@ -289,12 +309,12 @@ export const ProductOptionSelector: React.FC<ProductOptionSelectorProps> = ({
             type="button"
             disabled={isOutOfStock || quantity <= 0}
             onClick={handleConfirmAddToCart}
-            className={`py-3 px-5 sm:px-6 rounded-2xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all shadow-sm ${
+            className={`py-3 px-5 sm:px-6 rounded-2xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 wp-btn shadow-sm ${
               added
                 ? 'bg-emerald-900 text-white'
                 : isOutOfStock
                 ? 'bg-stone-200 dark:bg-stone-800 text-stone-400 cursor-not-allowed'
-                : 'bg-emerald-700 hover:bg-emerald-800 text-white active:scale-95'
+                : 'bg-emerald-700 hover:bg-emerald-800 text-white'
             }`}
           >
             {added ? (

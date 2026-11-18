@@ -20,6 +20,7 @@ import { formatRupiah } from '../../utils';
 import { Product, SaleOption } from '../../types';
 import { SaleOptionSelector } from '../../components/product/SaleOptionSelector';
 import { ProductCard } from '../../components/product/ProductCard';
+import { ProductDetailSkeleton } from '../../components/common/Skeleton';
 import { useCart } from '../../contexts/CartContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { favoriteService } from '../../services/favoriteService';
@@ -62,12 +63,7 @@ export const ProductDetailPage: React.FC = () => {
 
   // Loading state
   if (loading) {
-    return (
-      <div className="py-24 text-center max-w-md mx-auto space-y-3">
-        <div className="w-10 h-10 border-3 border-emerald-600 border-t-transparent rounded-full animate-spin mx-auto" />
-        <p className="text-xs text-stone-500 font-medium">Memuat detail produk dari katalog...</p>
-      </div>
-    );
+    return <ProductDetailSkeleton />;
   }
 
   // If not found
@@ -179,13 +175,13 @@ export const ProductDetailPage: React.FC = () => {
         
         {/* Left Column: Image Gallery & Trust Card */}
         <div className="lg:col-span-6 space-y-4">
-          <div className="bg-white dark:bg-[#15201d] rounded-3xl p-4 border border-stone-200/90 dark:border-stone-800 shadow-xs overflow-hidden">
-            <div className="aspect-square rounded-2xl overflow-hidden bg-stone-100 dark:bg-stone-800 relative">
+          <div className="bg-white dark:bg-[#15201d] rounded-3xl p-4 border border-stone-200/90 dark:border-stone-800 shadow-xs overflow-hidden wp-theme-surface">
+            <div className="aspect-square rounded-2xl overflow-hidden bg-stone-100 dark:bg-stone-800 relative group">
               <img
                 src={product.imageUrls[activeImageIndex] || product.imageUrls[0]}
                 alt={product.name}
                 referrerPolicy="no-referrer"
-                className="w-full h-full object-cover"
+                className="w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
               />
 
               <div className="absolute top-3 left-3 flex flex-col gap-1.5">
@@ -204,7 +200,7 @@ export const ProductDetailPage: React.FC = () => {
                 type="button"
                 onClick={handleToggleFavorite}
                 title={isFav ? 'Hapus dari Favorit' : 'Simpan ke Favorit'}
-                className="absolute top-3 right-3 z-10 w-9 h-9 rounded-full bg-white/90 dark:bg-stone-900/90 backdrop-blur-xs flex items-center justify-center shadow-xs transition-transform hover:scale-110 active:scale-95"
+                className="absolute top-3 right-3 z-10 w-9 h-9 rounded-full bg-white/90 dark:bg-stone-900/90 backdrop-blur-xs flex items-center justify-center shadow-xs wp-btn hover:scale-110"
               >
                 <Heart
                   className={`w-5 h-5 transition-colors ${
@@ -224,7 +220,7 @@ export const ProductDetailPage: React.FC = () => {
                     key={idx}
                     type="button"
                     onClick={() => setActiveImageIndex(idx)}
-                    className={`w-16 h-16 rounded-xl overflow-hidden border-2 transition-all shrink-0 ${
+                    className={`w-16 h-16 rounded-xl overflow-hidden border-2 shrink-0 wp-btn ${
                       activeImageIndex === idx
                         ? 'border-emerald-600 ring-2 ring-emerald-500/20'
                         : 'border-transparent opacity-70 hover:opacity-100'
@@ -238,7 +234,7 @@ export const ProductDetailPage: React.FC = () => {
           </div>
 
           {/* Trust Banner Card (as in screenshot) */}
-          <div className="bg-emerald-50/70 dark:bg-emerald-950/40 rounded-2xl p-4 border border-emerald-200/80 dark:border-emerald-800/80 flex items-start gap-3">
+          <div className="bg-emerald-50/70 dark:bg-emerald-950/40 rounded-2xl p-4 border border-emerald-200/80 dark:border-emerald-800/80 flex items-start gap-3 wp-theme-surface">
             <ShieldCheck className="w-5 h-5 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" />
             <div className="text-xs text-stone-700 dark:text-stone-300 leading-relaxed">
               <strong className="text-emerald-900 dark:text-emerald-200 font-semibold block mb-0.5">
@@ -250,7 +246,7 @@ export const ProductDetailPage: React.FC = () => {
         </div>
 
         {/* Right Column: Contiguous Purchase Module */}
-        <div className="lg:col-span-6 space-y-5 bg-white dark:bg-[#15201d] rounded-3xl p-6 sm:p-7 border border-stone-200/90 dark:border-stone-800 shadow-xs">
+        <div className="lg:col-span-6 space-y-5 bg-white dark:bg-[#15201d] rounded-3xl p-6 sm:p-7 border border-stone-200/90 dark:border-stone-800 shadow-xs wp-theme-surface">
           
           {/* Header Metadata */}
           <div>
@@ -319,9 +315,10 @@ export const ProductDetailPage: React.FC = () => {
             <div className="flex items-center border border-stone-200 dark:border-stone-700 rounded-xl overflow-hidden bg-stone-50 dark:bg-stone-800">
               <button
                 type="button"
+                aria-label="Kurangi jumlah"
                 onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                 disabled={quantity <= 1}
-                className="w-9 h-9 flex items-center justify-center text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700 disabled:opacity-30 transition-colors"
+                className="w-9 h-9 flex items-center justify-center text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700 disabled:opacity-30 wp-btn"
               >
                 <Minus className="w-3.5 h-3.5" />
               </button>
@@ -330,8 +327,9 @@ export const ProductDetailPage: React.FC = () => {
               </span>
               <button
                 type="button"
+                aria-label="Tambah jumlah"
                 onClick={() => setQuantity((q) => q + 1)}
-                className="w-9 h-9 flex items-center justify-center text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700 transition-colors"
+                className="w-9 h-9 flex items-center justify-center text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700 wp-btn"
               >
                 <Plus className="w-3.5 h-3.5" />
               </button>
@@ -339,7 +337,7 @@ export const ProductDetailPage: React.FC = () => {
           </div>
 
           {/* Subtotal Pembelian Card (as in screenshot) */}
-          <div className="p-4 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/80 space-y-2">
+          <div className="p-4 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/80 space-y-2 wp-theme-surface">
             <div className="flex items-center justify-between">
               <div>
                 <span className="text-xs text-stone-600 dark:text-stone-400 block font-medium">
@@ -368,7 +366,7 @@ export const ProductDetailPage: React.FC = () => {
               type="button"
               disabled={isOutOfStock}
               onClick={handleAddToCart}
-              className="py-3 px-4 rounded-xl border border-emerald-700 text-emerald-800 dark:text-emerald-300 dark:border-emerald-500 font-bold text-xs hover:bg-emerald-50 dark:hover:bg-emerald-950/50 flex items-center justify-center gap-2 transition-colors disabled:opacity-40"
+              className="py-3 px-4 rounded-xl border border-emerald-700 text-emerald-800 dark:text-emerald-300 dark:border-emerald-500 font-bold text-xs hover:bg-emerald-50 dark:hover:bg-emerald-950/50 flex items-center justify-center gap-2 disabled:opacity-40 wp-btn"
             >
               {addedToast ? (
                 <>
@@ -387,7 +385,7 @@ export const ProductDetailPage: React.FC = () => {
               type="button"
               disabled={isOutOfStock}
               onClick={handleBuyNow}
-              className="py-3 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-xs transition-colors disabled:opacity-40"
+              className="py-3 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-xs disabled:opacity-40 wp-btn"
             >
               <Zap className="w-4 h-4" />
               <span>Beli Langsung (COD / QRIS)</span>
@@ -419,7 +417,7 @@ export const ProductDetailPage: React.FC = () => {
       </div>
 
       {/* Product Information Tabs */}
-      <div className="bg-white dark:bg-[#15201d] rounded-3xl p-6 border border-stone-200/90 dark:border-stone-800 shadow-xs space-y-6">
+      <div className="bg-white dark:bg-[#15201d] rounded-3xl p-6 border border-stone-200/90 dark:border-stone-800 shadow-xs space-y-6 wp-theme-surface">
         
         {/* Tab Headers */}
         <div className="flex items-center gap-4 border-b border-stone-200 dark:border-stone-800 overflow-x-auto">
@@ -433,22 +431,22 @@ export const ProductDetailPage: React.FC = () => {
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id as any)}
-              className={`pb-3 text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors relative ${
+              className={`pb-3 text-xs sm:text-sm font-semibold whitespace-nowrap wp-btn relative ${
                 activeTab === tab.id
                   ? 'text-emerald-700 dark:text-emerald-400'
-                  : 'text-stone-500 dark:text-stone-400 hover:text-stone-800'
+                  : 'text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200'
               }`}
             >
               {tab.label}
               {activeTab === tab.id && (
-                <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-emerald-600" />
+                <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-emerald-600 wp-fade-in" />
               )}
             </button>
           ))}
         </div>
 
         {/* Tab Contents */}
-        <div className="text-xs sm:text-sm text-stone-700 dark:text-stone-300 leading-relaxed">
+        <div key={activeTab} className="text-xs sm:text-sm text-stone-700 dark:text-stone-300 leading-relaxed wp-panel-enter">
           {activeTab === 'desc' && (
             <div className="space-y-4">
               <p>{product.description}</p>

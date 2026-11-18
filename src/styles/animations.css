@@ -1,0 +1,394 @@
+/* ==========================================================================
+   WARUNG POJOK — FRONTEND MOTION & THEME TRANSITION SYSTEM
+   GPU-composited (transform & opacity) + targeted color transitions
+   Zero layout-shift, accessible with prefers-reduced-motion support
+   ========================================================================== */
+
+:root {
+  --wp-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --wp-ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --wp-duration-fast: 150ms;
+  --wp-duration-base: 200ms;
+  --wp-duration-page: 280ms;
+  --wp-duration-theme: 240ms;
+}
+
+/* --------------------------------------------------------------------------
+   1. Keyframes
+   -------------------------------------------------------------------------- */
+
+@keyframes fade-slide-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes wpPageEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes wpFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes wpFadeOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes wpModalEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes wpModalExit {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, 4px, 0) scale(0.96);
+  }
+}
+
+@keyframes wpSheetEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes wpSheetExit {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+}
+
+@keyframes wpDropdownEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes wpDrawerDownEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes wpDrawerLeftEnter {
+  from {
+    opacity: 0.7;
+    transform: translate3d(-100%, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes wpDrawerLeftExit {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    opacity: 0.7;
+    transform: translate3d(-100%, 0, 0);
+  }
+}
+
+@keyframes wpToastEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes wpToastExit {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(16px, 0, 0) scale(0.97);
+  }
+}
+
+@keyframes wpShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   2. Utility Classes
+   -------------------------------------------------------------------------- */
+
+/* Page entrance */
+.animate-fade-slide-up {
+  animation: fade-slide-up var(--wp-duration-page) var(--wp-ease-out) both;
+}
+
+.wp-page-enter {
+  animation: wpPageEnter var(--wp-duration-page) var(--wp-ease-out) both;
+}
+
+/* Tab panel subtle entrance */
+.wp-panel-enter {
+  animation: wpPageEnter 220ms var(--wp-ease-out) both;
+}
+
+/* Fade utility (replaces missing animate-fade-in) */
+.wp-fade-in {
+  animation: wpFadeIn 200ms var(--wp-ease-out) both;
+}
+
+/* Modal backdrop */
+.wp-backdrop-enter {
+  animation: wpFadeIn 200ms var(--wp-ease-out) forwards;
+}
+.wp-backdrop-exit {
+  animation: wpFadeOut 190ms var(--wp-ease-in-out) forwards;
+  pointer-events: none;
+}
+
+/* Modal dialog */
+.wp-modal-enter {
+  animation: wpModalEnter 220ms var(--wp-ease-out) forwards;
+}
+.wp-modal-exit {
+  animation: wpModalExit 185ms var(--wp-ease-in-out) forwards;
+  pointer-events: none;
+}
+
+/* Bottom sheet on mobile -> Modal on desktop */
+.wp-sheet-enter {
+  animation: wpSheetEnter 220ms var(--wp-ease-out) forwards;
+}
+.wp-sheet-exit {
+  animation: wpSheetExit 185ms var(--wp-ease-in-out) forwards;
+  pointer-events: none;
+}
+@media (min-width: 640px) {
+  .wp-sheet-enter {
+    animation: wpModalEnter 220ms var(--wp-ease-out) forwards;
+  }
+  .wp-sheet-exit {
+    animation: wpModalExit 185ms var(--wp-ease-in-out) forwards;
+  }
+}
+
+/* Dropdown & Mobile menu drawer */
+.wp-dropdown-enter {
+  animation: wpDropdownEnter 165ms var(--wp-ease-out) both;
+  transform-origin: top right;
+}
+.wp-drawer-down-enter {
+  animation: wpDrawerDownEnter 190ms var(--wp-ease-out) both;
+}
+.wp-drawer-left-enter {
+  animation: wpDrawerLeftEnter 220ms var(--wp-ease-out) forwards;
+}
+.wp-drawer-left-exit {
+  animation: wpDrawerLeftExit 190ms var(--wp-ease-in-out) forwards;
+  pointer-events: none;
+}
+
+/* Toast notifications */
+.wp-toast-enter {
+  animation: wpToastEnter 220ms var(--wp-ease-out) forwards;
+}
+.wp-toast-exit {
+  animation: wpToastExit 200ms var(--wp-ease-in-out) forwards;
+  pointer-events: none;
+}
+
+/* Button micro-interaction */
+.wp-btn {
+  transition-property: transform, background-color, border-color, color, box-shadow, filter;
+  transition-duration: var(--wp-duration-fast);
+  transition-timing-function: var(--wp-ease-out);
+}
+.wp-btn:hover:not(:disabled) {
+  filter: brightness(1.03);
+}
+.wp-btn:active:not(:disabled) {
+  transform: scale(0.975);
+}
+.wp-btn:focus-visible {
+  outline: 2px solid rgba(16, 185, 129, 0.75);
+  outline-offset: 2px;
+}
+
+/* Interactive Card (Product & Category) */
+.wp-card-interactive {
+  transition-property: transform, box-shadow, border-color, background-color;
+  transition-duration: 190ms;
+  transition-timing-function: var(--wp-ease-out);
+  will-change: transform;
+}
+.wp-card-interactive:hover {
+  transform: translate3d(0, -3px, 0);
+}
+.wp-card-interactive:active {
+  transform: translate3d(0, -1px, 0) scale(0.992);
+}
+
+/* Navbar animated underline indicator */
+.wp-nav-link {
+  position: relative;
+  transition: color 180ms var(--wp-ease-out);
+}
+.wp-nav-link::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 2px;
+  border-radius: 9999px;
+  background-color: var(--color-primary);
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 200ms var(--wp-ease-out), opacity 180ms var(--wp-ease-out);
+  opacity: 0;
+}
+.wp-nav-link:hover::after {
+  transform: scaleX(0.6);
+  opacity: 0.45;
+}
+.wp-nav-link-active::after,
+.wp-nav-link-active:hover::after {
+  transform: scaleX(1);
+  opacity: 1;
+}
+
+/* Loading Skeleton Shimmer (Light & Dark tuned) */
+.wp-skeleton {
+  background-color: #e7e5e4;
+  background-image: linear-gradient(
+    90deg,
+    rgba(231, 229, 228, 0) 0%,
+    rgba(255, 255, 255, 0.65) 50%,
+    rgba(231, 229, 228, 0) 100%
+  );
+  background-size: 200% 100%;
+  animation: wpShimmer 1.6s ease-in-out infinite;
+}
+
+.dark .wp-skeleton {
+  background-color: #1f2e2b;
+  background-image: linear-gradient(
+    90deg,
+    rgba(31, 46, 43, 0) 0%,
+    rgba(52, 78, 72, 0.55) 50%,
+    rgba(31, 46, 43, 0) 100%
+  );
+}
+
+/* Targeted Theme Surface Color Transitions (Avoids global `transition: all`) */
+.wp-theme-surface {
+  transition-property: background-color, border-color, color;
+  transition-duration: var(--wp-duration-theme);
+  transition-timing-function: var(--wp-ease-in-out);
+}
+
+/* --------------------------------------------------------------------------
+   3. Reduced Motion Accessibility
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-slide-up,
+  .wp-page-enter,
+  .wp-panel-enter,
+  .wp-fade-in,
+  .wp-backdrop-enter,
+  .wp-backdrop-exit,
+  .wp-modal-enter,
+  .wp-modal-exit,
+  .wp-sheet-enter,
+  .wp-sheet-exit,
+  .wp-dropdown-enter,
+  .wp-drawer-down-enter,
+  .wp-drawer-left-enter,
+  .wp-drawer-left-exit,
+  .wp-toast-enter,
+  .wp-toast-exit {
+    animation-duration: 1ms !important;
+    animation-name: none !important;
+    transform: none !important;
+  }
+
+  .wp-skeleton {
+    animation: none !important;
+  }
+
+  .wp-card-interactive,
+  .wp-btn,
+  .wp-nav-link,
+  .wp-nav-link::after,
+  .wp-theme-surface {
+    transition-duration: 1ms !important;
+  }
+
+  .wp-card-interactive:hover,
+  .wp-card-interactive:active,
+  .wp-btn:active:not(:disabled) {
+    transform: none !important;
+  }
+}

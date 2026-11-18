@@ -164,7 +164,7 @@ export const OrderTrackingPage: React.FC = () => {
 
       {/* Action Notice */}
       {actionNotice && (
-        <div className="p-3.5 rounded-2xl bg-emerald-700 text-white text-xs font-medium flex items-center justify-between shadow-md animate-in fade-in">
+        <div className="p-3.5 rounded-2xl bg-emerald-700 text-white text-xs font-medium flex items-center justify-between shadow-md wp-fade-in">
           <div className="flex items-center gap-2">
             <Sparkles className="w-4 h-4" />
             <span>{actionNotice}</span>

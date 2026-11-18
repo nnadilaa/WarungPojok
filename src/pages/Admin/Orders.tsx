@@ -25,6 +25,8 @@ import {
 } from '../../services/firebase/orderVerificationService';
 import { Order, OrderStatus } from '../../types';
 import { formatRupiah, formatDate } from '../../utils';
+import { TableRowSkeleton } from '../../components/common/Skeleton';
+import { useAnimatedPresence } from '../../hooks/useAnimatedPresence';
 
 export const AdminOrders: React.FC = () => {
   const [orders, setOrders] = useState<Order[]>([]);
@@ -33,12 +35,30 @@ export const AdminOrders: React.FC = () => {
   const [selectedVerification, setSelectedVerification] = useState<string>('all');
   const [search, setSearch] = useState('');
   const [viewingOrder, setViewingOrder] = useState<Order | null>(null);
+  const [modalOrder, setModalOrder] = useState<Order | null>(null);
   const [auditResult, setAuditResult] = useState<OrderVerificationResult | null>(null);
   const [isAuditing, setIsAuditing] = useState<boolean>(false);
   const [actionLoading, setActionLoading] = useState<boolean>(false);
   const [actionFeedback, setActionFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
   const [rejectionReasonInput, setRejectionReasonInput] = useState<string>('');
   const [showRejectForm, setShowRejectForm] = useState<boolean>(false);
+
+  const { shouldRender: shouldRenderModal, isClosing: isModalClosing } = useAnimatedPresence(!!viewingOrder, 190);
+
+  useEffect(() => {
+    if (viewingOrder) {
+      setModalOrder(viewingOrder);
+    }
+  }, [viewingOrder]);
+
+  useEffect(() => {
+    if (!viewingOrder) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !actionLoading) setViewingOrder(null);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [viewingOrder, actionLoading]);
 
   // Load orders from Firestore
   const loadOrders = async () => {
@@ -225,7 +245,7 @@ export const AdminOrders: React.FC = () => {
           type="button"
           onClick={loadOrders}
           disabled={isLoading}
-          className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-[#15201d] text-xs font-bold text-stone-700 dark:text-stone-200 hover:bg-stone-50 dark:hover:bg-stone-800 transition-colors shadow-xs"
+          className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-[#15201d] text-xs font-bold text-stone-700 dark:text-stone-200 hover:bg-stone-50 dark:hover:bg-stone-800 wp-btn shadow-xs"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
           <span>Segarkan Data</span>
@@ -292,12 +312,7 @@ export const AdminOrders: React.FC = () => {
             </thead>
             <tbody className="divide-y divide-stone-100 dark:divide-stone-800/80">
               {isLoading ? (
-                <tr>
-                  <td colSpan={9} className="py-12 text-center text-stone-400">
-                    <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-emerald-600" />
-                    <span>Memuat daftar pesanan dari Cloud Firestore...</span>
-                  </td>
-                </tr>
+                <TableRowSkeleton columns={9} rows={5} />
               ) : filtered.length === 0 ? (
                 <tr>
                   <td colSpan={9} className="py-8 text-center text-stone-400">
@@ -350,7 +365,7 @@ export const AdminOrders: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setViewingOrder(order)}
-                        className="p-1.5 rounded-lg text-emerald-700 hover:bg-emerald-50 dark:hover:bg-emerald-950 font-bold inline-flex items-center gap-1"
+                        className="p-1.5 rounded-lg text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950 font-bold inline-flex items-center gap-1 wp-btn"
                       >
                         <Eye className="w-4 h-4" />
                         <span>Audit & Kelola</span>
@@ -365,27 +380,40 @@ export const AdminOrders: React.FC = () => {
       </div>
 
       {/* Detail Modal with Independent Revalidation Panel */}
-      {viewingOrder && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white dark:bg-[#121b19] max-w-3xl w-full rounded-3xl p-6 shadow-2xl border border-stone-200 dark:border-stone-800 space-y-6 text-xs max-h-[90vh] overflow-y-auto my-auto">
+      {shouldRenderModal && modalOrder && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={() => !actionLoading && !isModalClosing && setViewingOrder(null)}
+          className={`fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto ${
+            isModalClosing ? 'wp-backdrop-exit' : 'wp-backdrop-enter'
+          }`}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className={`bg-white dark:bg-[#121b19] max-w-3xl w-full rounded-3xl p-6 shadow-2xl border border-stone-200 dark:border-stone-800 space-y-6 text-xs max-h-[90vh] overflow-y-auto my-auto wp-theme-surface ${
+              isModalClosing ? 'wp-modal-exit' : 'wp-modal-enter'
+            }`}
+          >
             
             {/* Header */}
             <div className="flex items-center justify-between pb-4 border-b border-stone-100 dark:border-stone-800">
               <div>
                 <div className="flex items-center gap-2">
                   <h3 className="font-extrabold text-base text-stone-900 dark:text-stone-100">
-                    Pesanan #{viewingOrder.orderNumber}
+                    Pesanan #{modalOrder.orderNumber}
                   </h3>
-                  {getVerificationStatusBadge(viewingOrder.financialVerificationStatus)}
+                  {getVerificationStatusBadge(modalOrder.financialVerificationStatus)}
                 </div>
                 <span className="text-stone-400 text-[11px]">
-                  Dibuat: {formatDate(viewingOrder.createdAt)} • Kadaluwarsa: {formatDate(viewingOrder.expiresAt)}
+                  Dibuat: {formatDate(modalOrder.createdAt)} • Kadaluwarsa: {formatDate(modalOrder.expiresAt)}
                 </span>
               </div>
               <button
                 type="button"
+                aria-label="Tutup modal pesanan"
                 onClick={() => setViewingOrder(null)}
-                className="p-1.5 text-stone-400 hover:text-stone-600 rounded-lg hover:bg-stone-100 dark:hover:bg-stone-800"
+                className="p-1.5 text-stone-400 hover:text-stone-600 rounded-lg hover:bg-stone-100 dark:hover:bg-stone-800 wp-btn"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -419,40 +447,40 @@ export const AdminOrders: React.FC = () => {
             <div className="p-4 rounded-2xl bg-stone-50 dark:bg-stone-800/60 border border-stone-200 dark:border-stone-700 space-y-2">
               <div className="flex justify-between">
                 <span className="text-stone-500">Nama Pemesan:</span>
-                <span className="font-bold text-stone-900 dark:text-stone-100">{viewingOrder.customerSnapshot.name}</span>
+                <span className="font-bold text-stone-900 dark:text-stone-100">{modalOrder.customerSnapshot.name}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-stone-500">Email & Telepon:</span>
                 <span className="font-semibold text-stone-800 dark:text-stone-200">
-                  {viewingOrder.customerSnapshot.email} • {viewingOrder.customerSnapshot.phone}
+                  {modalOrder.customerSnapshot.email} • {modalOrder.customerSnapshot.phone}
                 </span>
               </div>
               <div className="flex justify-between">
                 <span className="text-stone-500">Metode Pemenuhan:</span>
                 <span className="font-bold text-stone-900 dark:text-stone-100">
-                  {viewingOrder.fulfillmentType === 'delivery' ? 'Diantar Kurir Warung' : 'Ambil Sendiri di Warung'}
+                  {modalOrder.fulfillmentType === 'delivery' ? 'Diantar Kurir Warung' : 'Ambil Sendiri di Warung'}
                 </span>
               </div>
-              {viewingOrder.deliveryAddress && (
+              {modalOrder.deliveryAddress && (
                 <div className="flex justify-between items-start pt-1 border-t border-stone-200 dark:border-stone-700">
                   <span className="text-stone-500">Alamat Antar:</span>
                   <span className="font-semibold text-stone-900 dark:text-stone-100 max-w-sm text-right">
-                    {viewingOrder.deliveryAddress}
+                    {modalOrder.deliveryAddress}
                   </span>
                 </div>
               )}
-              {viewingOrder.customerNote && (
+              {modalOrder.customerNote && (
                 <div className="flex justify-between items-start pt-1 border-t border-stone-200 dark:border-stone-700">
                   <span className="text-stone-500">Catatan Khusus:</span>
                   <span className="font-semibold text-emerald-700 dark:text-emerald-400 italic max-w-sm text-right">
-                    "{viewingOrder.customerNote}"
+                    "{modalOrder.customerNote}"
                   </span>
                 </div>
               )}
-              {viewingOrder.adminNote && (
+              {modalOrder.adminNote && (
                 <div className="flex justify-between items-start pt-1 border-t border-stone-200 dark:border-stone-700 text-stone-600 dark:text-stone-300">
                   <span className="font-bold text-stone-500">Catatan Admin:</span>
-                  <span className="font-medium max-w-sm text-right">{viewingOrder.adminNote}</span>
+                  <span className="font-medium max-w-sm text-right">{modalOrder.adminNote}</span>
                 </div>
               )}
             </div>
@@ -593,7 +621,7 @@ export const AdminOrders: React.FC = () => {
             <div className="space-y-2">
               <h4 className="font-bold text-stone-900 dark:text-stone-100">Rincian Belanja Snapshot Pesanan:</h4>
               <div className="divide-y divide-stone-100 dark:divide-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl overflow-hidden p-2">
-                {viewingOrder.items.map((item, idx) => (
+                {modalOrder.items.map((item, idx) => (
                   <div key={idx} className="py-2 flex items-center justify-between">
                     <div>
                       <span className="font-semibold text-stone-900 dark:text-stone-100">{item.productNameSnapshot}</span>
@@ -613,21 +641,21 @@ export const AdminOrders: React.FC = () => {
             <div className="p-3 bg-stone-50 dark:bg-stone-800/40 rounded-xl space-y-1 text-xs">
               <div className="flex justify-between text-stone-500">
                 <span>Subtotal Barang:</span>
-                <span className="font-semibold num-tabular">{formatRupiah(viewingOrder.subtotal)}</span>
+                <span className="font-semibold num-tabular">{formatRupiah(modalOrder.subtotal)}</span>
               </div>
-              {viewingOrder.discountTotal > 0 && (
+              {modalOrder.discountTotal > 0 && (
                 <div className="flex justify-between text-emerald-600 font-semibold">
                   <span>Potongan Promo:</span>
-                  <span className="num-tabular">-{formatRupiah(viewingOrder.discountTotal)}</span>
+                  <span className="num-tabular">-{formatRupiah(modalOrder.discountTotal)}</span>
                 </div>
               )}
               <div className="flex justify-between text-stone-500">
                 <span>Ongkos Pengiriman:</span>
-                <span className="font-semibold num-tabular">{formatRupiah(viewingOrder.deliveryFee)}</span>
+                <span className="font-semibold num-tabular">{formatRupiah(modalOrder.deliveryFee)}</span>
               </div>
               <div className="flex justify-between font-extrabold text-sm pt-2 border-t border-stone-200 dark:border-stone-700 text-stone-900 dark:text-stone-100">
                 <span>Grand Total Pesanan:</span>
-                <span className="text-emerald-700 dark:text-emerald-400 num-tabular">{formatRupiah(viewingOrder.grandTotal)}</span>
+                <span className="text-emerald-700 dark:text-emerald-400 num-tabular">{formatRupiah(modalOrder.grandTotal)}</span>
               </div>
             </div>
 
@@ -637,12 +665,12 @@ export const AdminOrders: React.FC = () => {
                 Tindakan Otoritas Verifikasi Admin:
               </label>
 
-              {viewingOrder.financialVerificationStatus === 'verified_by_admin' ? (
+              {modalOrder.financialVerificationStatus === 'verified_by_admin' ? (
                 <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 text-emerald-800 dark:text-emerald-300 font-semibold flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 shrink-0" />
-                  <span>Pesanan ini telah diverifikasi secara sah oleh Admin ({formatDate(viewingOrder.verifiedAt || '')}).</span>
+                  <span>Pesanan ini telah diverifikasi secara sah oleh Admin ({formatDate(modalOrder.verifiedAt || '')}).</span>
                 </div>
-              ) : viewingOrder.financialVerificationStatus === 'rejected' ? (
+              ) : modalOrder.financialVerificationStatus === 'rejected' ? (
                 <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 text-red-800 dark:text-red-300 font-semibold flex items-center gap-2">
                   <XCircle className="w-4 h-4 shrink-0" />
                   <span>Pesanan telah ditolak oleh Admin.</span>
@@ -652,9 +680,9 @@ export const AdminOrders: React.FC = () => {
                   <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
-                      disabled={!auditResult?.canApprove || viewingOrder.paymentStatus !== 'paid_simulated' || actionLoading}
+                      disabled={!auditResult?.canApprove || modalOrder.paymentStatus !== 'paid_simulated' || actionLoading}
                       onClick={handleVerifyOrder}
-                      className="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:bg-stone-300 dark:disabled:bg-stone-800 disabled:text-stone-500 text-white font-bold transition-colors inline-flex items-center gap-1.5 shadow-sm"
+                      className="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:bg-stone-300 dark:disabled:bg-stone-800 disabled:text-stone-500 text-white font-bold inline-flex items-center gap-1.5 shadow-sm wp-btn"
                     >
                       <ShieldCheck className="w-4 h-4" />
                       <span>{actionLoading ? 'Memproses...' : 'Sahkan & Verifikasi Pesanan'}</span>
@@ -665,7 +693,7 @@ export const AdminOrders: React.FC = () => {
                         type="button"
                         disabled={actionLoading}
                         onClick={() => setShowRejectForm(true)}
-                        className="px-4 py-2.5 rounded-xl border border-red-200 dark:border-red-800/80 bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 font-bold hover:bg-red-100 transition-colors inline-flex items-center gap-1.5"
+                        className="px-4 py-2.5 rounded-xl border border-red-200 dark:border-red-800/80 bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 font-bold hover:bg-red-100 inline-flex items-center gap-1.5 wp-btn"
                       >
                         <XCircle className="w-4 h-4" />
                         <span>Tolak Pesanan</span>
@@ -675,7 +703,7 @@ export const AdminOrders: React.FC = () => {
 
                   {/* Reject Form */}
                   {showRejectForm && (
-                    <div className="p-3 rounded-xl bg-red-50/70 dark:bg-red-950/30 border border-red-200 dark:border-red-800/80 space-y-2">
+                    <div className="p-3 rounded-xl bg-red-50/70 dark:bg-red-950/30 border border-red-200 dark:border-red-800/80 space-y-2 wp-fade-in">
                       <label className="font-bold text-red-900 dark:text-red-300 block">
                         Alasan Penolakan Administratif:
                       </label>
@@ -691,14 +719,14 @@ export const AdminOrders: React.FC = () => {
                           type="button"
                           disabled={!rejectionReasonInput.trim() || actionLoading}
                           onClick={handleRejectOrder}
-                          className="px-3 py-1.5 rounded-lg bg-red-700 text-white font-bold text-xs hover:bg-red-800 disabled:opacity-50"
+                          className="px-3 py-1.5 rounded-lg bg-red-700 text-white font-bold text-xs hover:bg-red-800 disabled:opacity-50 wp-btn"
                         >
                           Konfirmasi Penolakan
                         </button>
                         <button
                           type="button"
                           onClick={() => setShowRejectForm(false)}
-                          className="px-3 py-1.5 rounded-lg border border-stone-200 text-stone-600 text-xs hover:bg-stone-50"
+                          className="px-3 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 text-stone-600 dark:text-stone-300 text-xs hover:bg-stone-50 dark:hover:bg-stone-800 wp-btn"
                         >
                           Batal
                         </button>
@@ -706,14 +734,14 @@ export const AdminOrders: React.FC = () => {
                     </div>
                   )}
 
-                  {!auditResult?.canApprove && viewingOrder.paymentStatus === 'paid_simulated' && (
+                  {!auditResult?.canApprove && modalOrder.paymentStatus === 'paid_simulated' && (
                     <p className="text-[11px] text-red-600 dark:text-red-400 italic">
                       * Tombol verifikasi dinonaktifkan karena audit independen menemukan ketidaksesuaian data pesanan dengan katalog Firestore.
                     </p>
                   )}
-                  {viewingOrder.paymentStatus !== 'paid_simulated' && (
+                  {modalOrder.paymentStatus !== 'paid_simulated' && (
                     <p className="text-[11px] text-amber-600 dark:text-amber-400 italic">
-                      * Verifikasi hanya dapat dilakukan setelah pembeli menyelesaikan simulasi pembayaran (Status saat ini: {viewingOrder.paymentStatus}).
+                      * Verifikasi hanya dapat dilakukan setelah pembeli menyelesaikan simulasi pembayaran (Status saat ini: {modalOrder.paymentStatus}).
                     </p>
                   )}
                 </div>
@@ -729,9 +757,9 @@ export const AdminOrders: React.FC = () => {
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 <button
                   type="button"
-                  onClick={() => handleUpdateStatus(viewingOrder.id, 'processing')}
-                  className={`p-2 rounded-xl border text-xs font-bold transition-colors ${
-                    viewingOrder.orderStatus === 'processing'
+                  onClick={() => handleUpdateStatus(modalOrder.id, 'processing')}
+                  className={`p-2 rounded-xl border text-xs font-bold wp-btn ${
+                    modalOrder.orderStatus === 'processing'
                       ? 'bg-blue-600 text-white border-blue-600'
                       : 'border-stone-200 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800'
                   }`}
@@ -739,12 +767,12 @@ export const AdminOrders: React.FC = () => {
                   Sedang Disiapkan
                 </button>
 
-                {viewingOrder.fulfillmentType === 'delivery' ? (
+                {modalOrder.fulfillmentType === 'delivery' ? (
                   <button
                     type="button"
-                    onClick={() => handleUpdateStatus(viewingOrder.id, 'delivering')}
-                    className={`p-2 rounded-xl border text-xs font-bold transition-colors ${
-                      viewingOrder.orderStatus === 'delivering'
+                    onClick={() => handleUpdateStatus(modalOrder.id, 'delivering')}
+                    className={`p-2 rounded-xl border text-xs font-bold wp-btn ${
+                      modalOrder.orderStatus === 'delivering'
                         ? 'bg-cyan-600 text-white border-cyan-600'
                         : 'border-stone-200 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800'
                     }`}
@@ -754,9 +782,9 @@ export const AdminOrders: React.FC = () => {
                 ) : (
                   <button
                     type="button"
-                    onClick={() => handleUpdateStatus(viewingOrder.id, 'ready_for_pickup')}
-                    className={`p-2 rounded-xl border text-xs font-bold transition-colors ${
-                      viewingOrder.orderStatus === 'ready_for_pickup'
+                    onClick={() => handleUpdateStatus(modalOrder.id, 'ready_for_pickup')}
+                    className={`p-2 rounded-xl border text-xs font-bold wp-btn ${
+                      modalOrder.orderStatus === 'ready_for_pickup'
                         ? 'bg-purple-600 text-white border-purple-600'
                         : 'border-stone-200 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800'
                     }`}
@@ -767,9 +795,9 @@ export const AdminOrders: React.FC = () => {
 
                 <button
                   type="button"
-                  onClick={() => handleUpdateStatus(viewingOrder.id, 'completed')}
-                  className={`p-2 rounded-xl border text-xs font-bold transition-colors ${
-                    viewingOrder.orderStatus === 'completed'
+                  onClick={() => handleUpdateStatus(modalOrder.id, 'completed')}
+                  className={`p-2 rounded-xl border text-xs font-bold wp-btn ${
+                    modalOrder.orderStatus === 'completed'
                       ? 'bg-emerald-600 text-white border-emerald-600'
                       : 'border-stone-200 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800'
                   }`}

@@ -19,6 +19,7 @@ import { firebaseProductService, firebaseCategoryService } from '../../services/
 import { Product, SaleOption, Category } from '../../types';
 import { formatRupiah } from '../../utils';
 import { useToast } from '../../contexts/ToastContext';
+import { useAnimatedPresence } from '../../hooks/useAnimatedPresence';
 
 export const AdminProducts: React.FC = () => {
   const toast = useToast();
@@ -31,6 +32,17 @@ export const AdminProducts: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+
+  const { shouldRender: shouldRenderModal, isClosing: isModalClosing } = useAnimatedPresence(isModalOpen, 190);
+
+  useEffect(() => {
+    if (!isModalOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsModalOpen(false);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isModalOpen]);
 
   // Form State
   const [formData, setFormData] = useState({
@@ -449,9 +461,21 @@ export const AdminProducts: React.FC = () => {
       </div>
 
       {/* Modal Add / Edit */}
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-stone-900 rounded-3xl max-w-2xl w-full p-6 max-h-[90vh] overflow-y-auto shadow-2xl border border-stone-200 dark:border-stone-800 space-y-5 text-xs">
+      {shouldRenderModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={() => !isModalClosing && setIsModalOpen(false)}
+          className={`fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 ${
+            isModalClosing ? 'wp-backdrop-exit' : 'wp-backdrop-enter'
+          }`}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className={`bg-white dark:bg-stone-900 rounded-3xl max-w-2xl w-full p-6 max-h-[90vh] overflow-y-auto shadow-2xl border border-stone-200 dark:border-stone-800 space-y-5 text-xs wp-theme-surface ${
+              isModalClosing ? 'wp-modal-exit' : 'wp-modal-enter'
+            }`}
+          >
             
             <div className="flex items-center justify-between pb-3 border-b border-stone-100 dark:border-stone-800">
               <h3 className="font-extrabold text-base text-stone-900 dark:text-stone-100">
@@ -633,13 +657,13 @@ export const AdminProducts: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-stone-200 text-stone-600 hover:bg-stone-50 font-semibold"
+                  className="px-4 py-2 rounded-xl border border-stone-200 dark:border-stone-700 text-stone-600 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-stone-800 font-semibold wp-btn"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold shadow-xs"
+                  className="px-5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold shadow-xs wp-btn"
                 >
                   Simpan Produk
                 </button>

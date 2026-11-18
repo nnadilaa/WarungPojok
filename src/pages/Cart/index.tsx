@@ -98,7 +98,7 @@ export const CartPage: React.FC = () => {
         </p>
         <Link
           to="/produk"
-          className="inline-flex items-center gap-2 px-6 py-3 bg-emerald-700 text-white rounded-xl text-xs font-bold hover:bg-emerald-800 transition-colors shadow-xs"
+          className="inline-flex items-center gap-2 px-6 py-3 bg-emerald-700 text-white rounded-xl text-xs font-bold hover:bg-emerald-800 shadow-xs wp-btn"
         >
           <span>Mulai Belanja Sembako</span>
           <ArrowRight className="w-4 h-4" />
@@ -132,7 +132,7 @@ export const CartPage: React.FC = () => {
       </div>
 
       {/* Free Ongkir Progress Banner (matching screenshot) */}
-      <div className="bg-emerald-50/80 dark:bg-emerald-950/40 rounded-2xl p-4 sm:p-5 border border-emerald-200/80 dark:border-emerald-800/80 space-y-3">
+      <div className="bg-emerald-50/80 dark:bg-emerald-950/40 rounded-2xl p-4 sm:p-5 border border-emerald-200/80 dark:border-emerald-800/80 space-y-3 wp-theme-surface">
         <div className="flex items-start sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl bg-emerald-700 text-white flex items-center justify-center shrink-0">
@@ -182,7 +182,7 @@ export const CartPage: React.FC = () => {
         {/* Left Column: Cart Items List */}
         <div className="lg:col-span-8 space-y-4">
           
-          <div className="bg-white dark:bg-[#15201d] rounded-3xl p-5 border border-stone-200/90 dark:border-stone-800 shadow-xs space-y-4">
+          <div className="bg-white dark:bg-[#15201d] rounded-3xl p-5 border border-stone-200/90 dark:border-stone-800 shadow-xs space-y-4 wp-theme-surface">
             
             {/* Table Header Action */}
             <div className="flex items-center justify-between pb-3 border-b border-stone-100 dark:border-stone-800 text-xs">
@@ -197,7 +197,7 @@ export const CartPage: React.FC = () => {
               <button
                 type="button"
                 onClick={clearCart}
-                className="text-stone-400 hover:text-red-600 text-xs font-medium transition-colors flex items-center gap-1"
+                className="text-stone-400 hover:text-red-600 text-xs font-medium flex items-center gap-1 wp-btn"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>Kosongkan</span>
@@ -325,8 +325,9 @@ export const CartPage: React.FC = () => {
                           <div className="flex items-center gap-3">
                             <button
                               type="button"
+                              aria-label={`Hapus ${item.productSnapshot.name}`}
                               onClick={() => removeItem(item.productId, item.optionId)}
-                              className="text-stone-400 hover:text-red-600 transition-colors p-1"
+                              className="text-stone-400 hover:text-red-600 p-1 wp-btn"
                               title="Hapus item"
                             >
                               <Trash2 className="w-4 h-4" />
@@ -335,8 +336,9 @@ export const CartPage: React.FC = () => {
                             <div className="flex items-center border border-stone-200 dark:border-stone-700 rounded-lg overflow-hidden bg-stone-50 dark:bg-stone-800">
                               <button
                                 type="button"
+                                aria-label="Kurangi kuantitas"
                                 onClick={() => updateQuantity(item.productId, item.optionId, item.quantity - 1)}
-                                className="w-7 h-7 flex items-center justify-center text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700 transition-colors"
+                                className="w-7 h-7 flex items-center justify-center text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700 wp-btn"
                               >
                                 <Minus className="w-3 h-3" />
                               </button>
@@ -345,8 +347,9 @@ export const CartPage: React.FC = () => {
                               </span>
                               <button
                                 type="button"
+                                aria-label="Tambah kuantitas"
                                 onClick={() => updateQuantity(item.productId, item.optionId, item.quantity + 1)}
-                                className="w-7 h-7 flex items-center justify-center text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700 transition-colors"
+                                className="w-7 h-7 flex items-center justify-center text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700 wp-btn"
                               >
                                 <Plus className="w-3 h-3" />
                               </button>
@@ -366,7 +369,7 @@ export const CartPage: React.FC = () => {
           </div>
 
           {/* Cross-Sell Section: "Jangan Lupa Bumbu Dapur & Camilan" (as in screenshot) */}
-          <div className="bg-white dark:bg-[#15201d] rounded-3xl p-5 border border-stone-200/90 dark:border-stone-800 shadow-xs space-y-3">
+          <div className="bg-white dark:bg-[#15201d] rounded-3xl p-5 border border-stone-200/90 dark:border-stone-800 shadow-xs space-y-3 wp-theme-surface">
             <div className="flex items-center justify-between">
               <h3 className="font-bold text-xs sm:text-sm text-stone-900 dark:text-stone-100 flex items-center gap-1.5">
                 <Sparkles className="w-4 h-4 text-emerald-600" />
@@ -405,7 +408,7 @@ export const CartPage: React.FC = () => {
                         setTimeout(() => setAddedCrossSellId(null), 1200);
                       }
                     }}
-                    className={`w-full py-1.5 rounded-xl text-xs font-semibold transition-colors flex items-center justify-center gap-1 ${
+                    className={`w-full py-1.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1 wp-btn ${
                       addedCrossSellId === prod.id
                         ? 'bg-emerald-700 text-white'
                         : 'bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 hover:bg-emerald-50 dark:hover:bg-emerald-950 text-emerald-800 dark:text-emerald-300'
@@ -458,7 +461,7 @@ export const CartPage: React.FC = () => {
         {/* Right Column: Order Summary Card (as in screenshot) */}
         <div className="lg:col-span-4 space-y-4 sticky top-24">
           
-          <div className="bg-white dark:bg-[#15201d] rounded-3xl p-5 sm:p-6 border border-stone-200/90 dark:border-stone-800 shadow-xs space-y-5">
+          <div className="bg-white dark:bg-[#15201d] rounded-3xl p-5 sm:p-6 border border-stone-200/90 dark:border-stone-800 shadow-xs space-y-5 wp-theme-surface">
             
             {/* Courier Banner Pill */}
             <div className="flex items-center gap-2 text-xs font-semibold text-emerald-900 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/60 p-2.5 rounded-xl border border-emerald-200/80 dark:border-emerald-800/80">
@@ -507,7 +510,7 @@ export const CartPage: React.FC = () => {
                   />
                   <button
                     type="submit"
-                    className="px-4 py-2 bg-stone-900 dark:bg-stone-700 hover:bg-stone-800 text-white rounded-xl text-xs font-bold transition-colors"
+                    className="px-4 py-2 bg-stone-900 dark:bg-stone-700 hover:bg-stone-800 text-white rounded-xl text-xs font-bold wp-btn"
                   >
                     Gunakan
                   </button>
@@ -575,7 +578,7 @@ export const CartPage: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate('/checkout')}
-              className="w-full py-3.5 px-4 bg-emerald-800 hover:bg-emerald-900 text-white rounded-2xl text-sm font-extrabold flex items-center justify-center gap-2 shadow-sm transition-colors"
+              className="w-full py-3.5 px-4 bg-emerald-800 hover:bg-emerald-900 text-white rounded-2xl text-sm font-extrabold flex items-center justify-center gap-2 shadow-sm wp-btn"
             >
               <span>Lanjut ke Pembayaran</span>
               <ArrowRight className="w-4 h-4" />

@@ -43,7 +43,7 @@ export const AdminDashboard: React.FC = () => {
         </div>
 
         {/* Date Range Selector Pills with wrap safety */}
-        <div className="flex items-center gap-1.5 p-1.5 bg-white dark:bg-[#15201d] rounded-2xl border border-stone-200/90 dark:border-stone-800 shadow-2xs self-start md:self-auto flex-wrap">
+        <div className="flex items-center gap-1.5 p-1.5 bg-white dark:bg-[#15201d] rounded-2xl border border-stone-200/90 dark:border-stone-800 shadow-2xs self-start md:self-auto flex-wrap wp-theme-surface">
           <div className="px-2 py-1 text-[11px] font-bold text-stone-400 flex items-center gap-1.5 shrink-0">
             <Calendar className="w-3.5 h-3.5 text-emerald-600" />
             <span>Periode:</span>
@@ -52,7 +52,7 @@ export const AdminDashboard: React.FC = () => {
           <button
             type="button"
             onClick={() => setPeriod('today')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 ${
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 wp-btn ${
               period === 'today'
                 ? 'bg-emerald-700 text-white shadow-xs'
                 : 'text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800'
@@ -64,7 +64,7 @@ export const AdminDashboard: React.FC = () => {
           <button
             type="button"
             onClick={() => setPeriod('7d')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 ${
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 wp-btn ${
               period === '7d'
                 ? 'bg-emerald-700 text-white shadow-xs'
                 : 'text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800'
@@ -76,7 +76,7 @@ export const AdminDashboard: React.FC = () => {
           <button
             type="button"
             onClick={() => setPeriod('30d')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 ${
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 wp-btn ${
               period === '30d'
                 ? 'bg-emerald-700 text-white shadow-xs'
                 : 'text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800'
@@ -88,7 +88,7 @@ export const AdminDashboard: React.FC = () => {
           <button
             type="button"
             onClick={() => setPeriod('month')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 ${
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 wp-btn ${
               period === 'month'
                 ? 'bg-emerald-700 text-white shadow-xs'
                 : 'text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800'
@@ -100,7 +100,7 @@ export const AdminDashboard: React.FC = () => {
           <button
             type="button"
             onClick={() => setPeriod('all')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 ${
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 wp-btn ${
               period === 'all'
                 ? 'bg-emerald-700 text-white shadow-xs'
                 : 'text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800'

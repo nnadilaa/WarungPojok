@@ -46,7 +46,7 @@ export const PromotionsPage: React.FC = () => {
         {promotions.map((promo) => (
           <div
             key={promo.id}
-            className="bg-white dark:bg-[#15201d] rounded-3xl p-6 border border-stone-200/90 dark:border-stone-800 shadow-xs flex flex-col justify-between gap-4"
+            className="bg-white dark:bg-[#15201d] rounded-3xl p-6 border border-stone-200/90 dark:border-stone-800 shadow-xs flex flex-col justify-between gap-4 wp-card-interactive wp-theme-surface"
           >
             <div className="space-y-2">
               <div className="flex items-center justify-between">
@@ -77,7 +77,7 @@ export const PromotionsPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => handleCopy(promo.code)}
-                className="px-3 py-1.5 rounded-xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 hover:bg-stone-50 text-xs font-bold text-stone-700 dark:text-stone-200 flex items-center gap-1.5 shadow-2xs transition-colors"
+                className="px-3 py-1.5 rounded-xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 text-xs font-bold text-stone-700 dark:text-stone-200 flex items-center gap-1.5 shadow-2xs wp-btn"
               >
                 {copiedCode === promo.code ? (
                   <>

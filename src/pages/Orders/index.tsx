@@ -183,7 +183,7 @@ export const OrdersPage: React.FC = () => {
 
       {/* Action Notification Toast */}
       {actionNotice && (
-        <div className="p-3.5 rounded-2xl bg-emerald-700 text-white text-xs font-medium flex items-center justify-between shadow-md animate-in fade-in">
+        <div className="p-3.5 rounded-2xl bg-emerald-700 text-white text-xs font-medium flex items-center justify-between shadow-md wp-fade-in">
           <div className="flex items-center gap-2">
             <Sparkles className="w-4 h-4" />
             <span>{actionNotice}</span>
@@ -210,7 +210,7 @@ export const OrdersPage: React.FC = () => {
         <div className="lg:col-span-8 space-y-5">
           
           {/* Status Tabs Bar */}
-          <div className="bg-white dark:bg-[#15201d] rounded-2xl p-1.5 border border-stone-200/90 dark:border-stone-800 shadow-xs flex items-center gap-1 overflow-x-auto text-xs no-scrollbar">
+          <div className="bg-white dark:bg-[#15201d] rounded-2xl p-1.5 border border-stone-200/90 dark:border-stone-800 shadow-xs flex items-center gap-1 overflow-x-auto text-xs no-scrollbar wp-theme-surface">
             {[
               { id: 'all', label: `Semua (${tabCounts.all})` },
               { id: 'pending', label: 'Menunggu Pembayaran', count: tabCounts.pending },
@@ -228,7 +228,7 @@ export const OrdersPage: React.FC = () => {
                     setActiveTab(tab.id as any);
                     setCurrentPage(1);
                   }}
-                  className={`px-3.5 py-2 rounded-xl font-bold whitespace-nowrap transition-all flex items-center gap-1.5 shrink-0 ${
+                  className={`px-3.5 py-2 rounded-xl font-bold whitespace-nowrap flex items-center gap-1.5 shrink-0 wp-btn ${
                     isActive
                       ? 'bg-emerald-800 dark:bg-emerald-700 text-white shadow-xs'
                       : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200 hover:bg-stone-50 dark:hover:bg-stone-800/60'
@@ -325,7 +325,7 @@ export const OrdersPage: React.FC = () => {
                 return (
                   <div
                     key={order.id}
-                    className="bg-white dark:bg-[#15201d] rounded-3xl p-5 sm:p-6 border border-stone-200/90 dark:border-stone-800 shadow-xs space-y-4 transition-all hover:border-emerald-200 dark:hover:border-emerald-900"
+                    className="bg-white dark:bg-[#15201d] rounded-3xl p-5 sm:p-6 border border-stone-200/90 dark:border-stone-800 shadow-xs space-y-4 wp-theme-surface hover:border-emerald-200 dark:hover:border-emerald-900"
                   >
                     {/* Top Header Row */}
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-stone-100 dark:border-stone-800">
@@ -605,7 +605,7 @@ export const OrdersPage: React.FC = () => {
                   type="button"
                   disabled={currentPage === 1}
                   onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                  className="px-3 py-1.5 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 disabled:opacity-40 text-stone-700 dark:text-stone-300 font-semibold hover:bg-stone-50 transition-colors"
+                  className="px-3 py-1.5 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 disabled:opacity-40 text-stone-700 dark:text-stone-300 font-semibold hover:bg-stone-50 dark:hover:bg-stone-700 wp-btn"
                 >
                   Sebelumnya
                 </button>
@@ -615,10 +615,10 @@ export const OrdersPage: React.FC = () => {
                     key={page}
                     type="button"
                     onClick={() => setCurrentPage(page)}
-                    className={`w-8 h-8 rounded-xl font-bold transition-all ${
+                    className={`w-8 h-8 rounded-xl font-bold wp-btn ${
                       currentPage === page
                         ? 'bg-emerald-800 text-white shadow-xs'
-                        : 'border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:bg-stone-50'
+                        : 'border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-stone-700'
                     }`}
                   >
                     {page}
@@ -629,7 +629,7 @@ export const OrdersPage: React.FC = () => {
                   type="button"
                   disabled={currentPage === totalPages}
                   onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                  className="px-3 py-1.5 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 disabled:opacity-40 text-stone-700 dark:text-stone-300 font-semibold hover:bg-stone-50 transition-colors"
+                  className="px-3 py-1.5 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 disabled:opacity-40 text-stone-700 dark:text-stone-300 font-semibold hover:bg-stone-50 dark:hover:bg-stone-700 wp-btn"
                 >
                   Selanjutnya
                 </button>

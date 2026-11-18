@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { 
   LayoutDashboard, 
@@ -18,6 +18,7 @@ import {
   X
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
+import { useAnimatedPresence } from '../../hooks/useAnimatedPresence';
 
 interface AdminSidebarProps {
   isCollapsed: boolean;
@@ -35,6 +36,16 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
   const location = useLocation();
   const navigate = useNavigate();
   const { currentUser, logout } = useAuth();
+  const { shouldRender: shouldRenderMobile, isClosing: isMobileClosing } = useAnimatedPresence(mobileOpen, 190);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onCloseMobile();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [mobileOpen, onCloseMobile]);
 
   const navSections = [
     {
@@ -97,7 +108,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
                     to={item.path}
                     onClick={() => isMobile && onCloseMobile()}
                     title={isCollapsed && !isMobile ? item.label : undefined}
-                    className={`flex items-center gap-3 px-3 py-2.5 rounded-2xl text-xs font-bold transition-all relative group ${
+                    className={`flex items-center gap-3 px-3 py-2.5 rounded-2xl text-xs font-bold wp-btn relative group ${
                       active
                         ? 'bg-emerald-700 text-white shadow-xs dark:bg-emerald-600'
                         : 'text-stone-600 dark:text-stone-300 hover:text-emerald-800 dark:hover:text-emerald-300 hover:bg-emerald-50/70 dark:hover:bg-emerald-950/40'
@@ -166,14 +177,14 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
     <>
       {/* Desktop Sidebar */}
       <aside 
-        className={`hidden lg:flex flex-col shrink-0 bg-white dark:bg-[#131c1a] border border-stone-200/90 dark:border-stone-800 rounded-3xl p-4 shadow-xs sticky top-20 h-[calc(100vh-100px)] transition-all duration-300 ${
+        className={`hidden lg:flex flex-col shrink-0 bg-white dark:bg-[#131c1a] border border-stone-200/90 dark:border-stone-800 rounded-3xl p-4 shadow-xs sticky top-20 h-[calc(100vh-100px)] transition-[width,background-color,border-color] duration-250 ease-out ${
           isCollapsed ? 'w-20' : 'w-64'
         }`}
       >
         {/* Collapse toggle header */}
         <div className="flex items-center justify-between pb-3 mb-2 border-b border-stone-100 dark:border-stone-800/80">
           {!isCollapsed && (
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 wp-fade-in">
               <div className="w-6 h-6 rounded-lg bg-emerald-700 text-white flex items-center justify-center font-black text-xs">
                 W
               </div>
@@ -186,10 +197,11 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
           <button
             type="button"
             onClick={onToggleCollapse}
-            className={`p-1.5 rounded-xl text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors ${
+            className={`p-1.5 rounded-xl text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 wp-btn ${
               isCollapsed ? 'mx-auto' : ''
             }`}
             title={isCollapsed ? 'Perlebar Sidebar' : 'Ciutkan Sidebar'}
+            aria-label={isCollapsed ? 'Perlebar Sidebar' : 'Ciutkan Sidebar'}
           >
             {isCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
           </button>
@@ -202,16 +214,22 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
       </aside>
 
       {/* Mobile Navigation Drawer */}
-      {mobileOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
+      {shouldRenderMobile && (
+        <div className="fixed inset-0 z-50 lg:hidden flex" role="dialog" aria-modal="true">
           {/* Backdrop */}
           <div 
-            className="fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity"
-            onClick={onCloseMobile}
+            className={`fixed inset-0 bg-black/60 backdrop-blur-xs ${
+              isMobileClosing ? 'wp-backdrop-exit' : 'wp-backdrop-enter'
+            }`}
+            onClick={!isMobileClosing ? onCloseMobile : undefined}
           />
 
           {/* Drawer Body */}
-          <div className="relative w-72 max-w-[85vw] bg-white dark:bg-[#131c1a] h-full p-5 shadow-2xl flex flex-col z-10 overflow-y-auto">
+          <div
+            className={`relative w-72 max-w-[85vw] bg-white dark:bg-[#131c1a] h-full p-5 shadow-2xl flex flex-col z-10 overflow-y-auto wp-theme-surface ${
+              isMobileClosing ? 'wp-drawer-left-exit' : 'wp-drawer-left-enter'
+            }`}
+          >
             <div className="flex items-center justify-between pb-4 mb-3 border-b border-stone-200/80 dark:border-stone-800">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-emerald-700 text-white flex items-center justify-center">
@@ -227,7 +245,8 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
               <button 
                 type="button" 
                 onClick={onCloseMobile}
-                className="p-1.5 rounded-lg text-stone-400 hover:text-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800"
+                aria-label="Tutup Menu Admin"
+                className="p-1.5 rounded-lg text-stone-400 hover:text-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 wp-btn"
               >
                 <X className="w-5 h-5" />
               </button>

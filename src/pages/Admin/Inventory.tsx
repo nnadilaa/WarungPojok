@@ -126,8 +126,8 @@ export const AdminInventory: React.FC = () => {
       </div>
 
       {feedback && (
-        <div className={`p-3.5 rounded-2xl text-xs font-semibold border flex items-center gap-2 ${
-          feedback.type === 'success' ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-red-50 text-red-800 border-red-200'
+        <div className={`p-3.5 rounded-2xl text-xs font-semibold border flex items-center gap-2 wp-fade-in ${
+          feedback.type === 'success' ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800' : 'bg-red-50 text-red-800 border-red-200 dark:bg-red-950/50 dark:text-red-300 dark:border-red-800'
         }`}>
           {feedback.type === 'success' ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertCircle className="w-4 h-4 shrink-0" />}
           <span>{feedback.message}</span>
@@ -149,16 +149,16 @@ export const AdminInventory: React.FC = () => {
               setActiveTab(tab.id as any);
               setFeedback(null);
             }}
-            className={`pb-3 px-3 text-xs font-bold whitespace-nowrap transition-colors flex items-center gap-1.5 relative ${
+            className={`pb-3 px-3 text-xs font-bold whitespace-nowrap wp-btn flex items-center gap-1.5 relative ${
               activeTab === tab.id
                 ? 'text-emerald-700 dark:text-emerald-400'
-                : 'text-stone-500 hover:text-stone-800'
+                : 'text-stone-500 hover:text-stone-800 dark:hover:text-stone-200'
             }`}
           >
             <tab.icon className="w-3.5 h-3.5" />
             <span>{tab.label}</span>
             {activeTab === tab.id && (
-              <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-emerald-600" />
+              <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-emerald-600 wp-fade-in" />
             )}
           </button>
         ))}
@@ -166,7 +166,7 @@ export const AdminInventory: React.FC = () => {
 
       {/* Tab 1: Audit Trail */}
       {activeTab === 'movements' && (
-        <div className="bg-white dark:bg-[#15201d] rounded-3xl border border-stone-200/90 dark:border-stone-800 shadow-xs overflow-hidden">
+        <div key="movements" className="bg-white dark:bg-[#15201d] rounded-3xl border border-stone-200/90 dark:border-stone-800 shadow-xs overflow-hidden wp-theme-surface wp-panel-enter">
           <div className="p-4 border-b border-stone-100 dark:border-stone-800 text-xs text-stone-500 flex justify-between items-center">
             <span>Menampilkan catatan perubahan stok riil:</span>
             <span className="font-bold text-stone-800 dark:text-stone-200">{movements.length} Pergerakan Tercatat</span>
@@ -233,7 +233,7 @@ export const AdminInventory: React.FC = () => {
 
       {/* Tab 2: Barang Masuk (purchase_in) */}
       {activeTab === 'in' && (
-        <div className="bg-white dark:bg-[#15201d] rounded-3xl p-6 border border-stone-200/90 dark:border-stone-800 shadow-xs max-w-xl space-y-4 text-xs">
+        <div key="in" className="bg-white dark:bg-[#15201d] rounded-3xl p-6 border border-stone-200/90 dark:border-stone-800 shadow-xs max-w-xl space-y-4 text-xs wp-theme-surface wp-panel-enter">
           <div className="flex items-center gap-2 pb-2 border-b border-stone-100 dark:border-stone-800">
             <ArrowDownLeft className="w-5 h-5 text-emerald-600" />
             <h3 className="font-extrabold text-sm text-stone-900 dark:text-stone-100">
@@ -288,7 +288,7 @@ export const AdminInventory: React.FC = () => {
 
             <button
               type="submit"
-              className="w-full py-2.5 px-4 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-xl shadow-xs transition-colors"
+              className="w-full py-2.5 px-4 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-xl shadow-xs wp-btn"
             >
               Simpan Barang Masuk
             </button>
@@ -298,7 +298,7 @@ export const AdminInventory: React.FC = () => {
 
       {/* Tab 3: Barang Keluar Manual (manual_out) */}
       {activeTab === 'out' && (
-        <div className="bg-white dark:bg-[#15201d] rounded-3xl p-6 border border-stone-200/90 dark:border-stone-800 shadow-xs max-w-xl space-y-4 text-xs">
+        <div key="out" className="bg-white dark:bg-[#15201d] rounded-3xl p-6 border border-stone-200/90 dark:border-stone-800 shadow-xs max-w-xl space-y-4 text-xs wp-theme-surface wp-panel-enter">
           <div className="flex items-center gap-2 pb-2 border-b border-stone-100 dark:border-stone-800">
             <ArrowUpRight className="w-5 h-5 text-red-600" />
             <h3 className="font-extrabold text-sm text-stone-900 dark:text-stone-100">
@@ -360,7 +360,7 @@ export const AdminInventory: React.FC = () => {
 
             <button
               type="submit"
-              className="w-full py-2.5 px-4 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl shadow-xs transition-colors"
+              className="w-full py-2.5 px-4 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl shadow-xs wp-btn"
             >
               Catat Barang Keluar
             </button>
@@ -370,7 +370,7 @@ export const AdminInventory: React.FC = () => {
 
       {/* Tab 4: Opname Adjustment */}
       {activeTab === 'adjust' && (
-        <div className="bg-white dark:bg-[#15201d] rounded-3xl p-6 border border-stone-200/90 dark:border-stone-800 shadow-xs max-w-xl space-y-4 text-xs">
+        <div key="adjust" className="bg-white dark:bg-[#15201d] rounded-3xl p-6 border border-stone-200/90 dark:border-stone-800 shadow-xs max-w-xl space-y-4 text-xs wp-theme-surface wp-panel-enter">
           <div className="flex items-center gap-2 pb-2 border-b border-stone-100 dark:border-stone-800">
             <SlidersHorizontal className="w-5 h-5 text-purple-600" />
             <h3 className="font-extrabold text-sm text-stone-900 dark:text-stone-100">
@@ -429,7 +429,7 @@ export const AdminInventory: React.FC = () => {
 
             <button
               type="submit"
-              className="w-full py-2.5 px-4 bg-purple-700 hover:bg-purple-800 text-white font-bold rounded-xl shadow-xs transition-colors"
+              className="w-full py-2.5 px-4 bg-purple-700 hover:bg-purple-800 text-white font-bold rounded-xl shadow-xs wp-btn"
             >
               Simpan Hasil Opname
             </button>
